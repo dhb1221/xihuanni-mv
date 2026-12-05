@@ -1,0 +1,26 @@
+name: debug-page
+on:
+  workflow_dispatch:
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Debug page boot
+        env:
+          GL_MODE: swiftshader
+        run: node scripts/debug.mjs 2>&1 | tee /tmp/debug.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: debug-log
+          path: /tmp/debug.log
+          retention-days: 3
