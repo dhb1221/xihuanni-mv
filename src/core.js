@@ -308,8 +308,9 @@ function plate(key, x, y, w, h, bake, den) {
   let img = PLATES.get(key);
   if (!img) {
     if (PLATES.size >= MAX_PLATES) return false;
-    try { img = bakePlate(key, x, y, w, h, bake, den); }
-    catch (err) { console.warn('[plate] could not bake ' + key + ', painting it per frame instead:', err); PLATE_FAILED.add(key); return false; }
+    const _pb = Date.now();
+    try { img = bakePlate(key, x, y, w, h, bake, den); if (window.__plateLog) console.log('[plate] ' + key + ' ' + (Date.now() - _pb) + ' ms'); }
+    catch (err) { console.warn('[plate] could not bake ' + key + ', painting it per frame instead:', err); if (window.__plateLog) console.log('[plate-FAIL] ' + key + ' ' + String(err && err.message)); PLATE_FAILED.add(key); return false; }
     PLATES.set(key, img);
   }
   flushIfDirty();                                  // brush defers; land what is painted before the plate blit

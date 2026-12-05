@@ -7,7 +7,7 @@ const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
 const pg = await browser.newPage();
 pg.on('console', m => console.log('[console]', m.type(), m.text().slice(0,200)));
 pg.on('pageerror', e => console.log('[pageerror]', String(e.message).slice(0,300)));
-await pg.goto(pathToFileURL(resolve('studio.html')).href + '?render&res=1&noplate', { waitUntil:'domcontentloaded', timeout: 90000 });
+await pg.goto(pathToFileURL(resolve('studio.html')).href + '?render&res=0.5&noplate', { waitUntil:'domcontentloaded', timeout: 90000 });
 await pg.waitForFunction('window.ready === true', { timeout: 120000 });
 console.log('ready');
 for (const t of [0, 1.5, 3, 6]) {
