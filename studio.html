@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>喜欢你 studio</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #101014; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<script src="node_modules/p5/lib/p5.min.js"></script>
+<script src="node_modules/p5.brush/dist/p5.brush.js"></script>
+<script src="src/config.js"></script>
+<script src="src/core.js"></script>
+<script src="src/clawd.js"></script>
+<script src="src/timeline.js"></script>
+<script src="src/sheets.js"></script>
+<script src="src/xihuanni.js"></script>
+<script src="src/scenes/c01_rain_window.js"></script>
+<script src="src/scenes/c02_rain_street.js"></script>
+<script src="src/scenes/c03_lamp.js"></script>
+<script src="src/scenes/c04_gold_street.js"></script>
+<script src="src/scenes/c05_bench_song.js"></script>
+<script src="src/scenes/c06_back_to_rain.js"></script>
+<script src="src/scenes/c07_fight.js"></script>
+<script src="src/scenes/c08_light_her.js"></script>
+<script src="src/scenes/c09_night_walk.js"></script>
+<script src="src/scenes/c10_her_door.js"></script>
+<script src="src/scenes/c11_rain_stops.js"></script>
+<script src="src/scenes/c12_dawn_her.js"></script>
+<script src="src/scenes/c13_lamp_out.js"></script>
+<script src="src/scenes/c14_last_drop.js"></script>
+<script>
+  // 浏览器里看某一秒：studio.html?loop=53.9 （循环播放）；?loop=53.9&still 只看一帧。
+  // render.mjs / shoot.mjs 用 window.renderAt / window.renderSheet 接管。
+  const q = new URLSearchParams(location.search);
+  if (q.has('loop')) {
+    const sec = +q.get('loop') || 0;
+    setTimeout(() => { if (window.renderAt) window.renderAt(sec, 'image/jpeg', .92); }, 900);
+  }
+</script>
+</body>
+</html>

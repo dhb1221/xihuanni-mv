@@ -1,0 +1,71 @@
+name: split
+# Render explicit frame ranges (e.g. halves of the heavy shots), then splice over an earlier run's frames and encode.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: "run id with frames-1..14 artifacts to reuse"
+        required: true
+      ranges:
+        description: 'JSON array of {"from":int,"to":int}'
+        required: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        rng: ${{ fromJSON(github.event.inputs.ranges) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Render ${{ matrix.rng.from }}-${{ matrix.rng.to }}
+        env:
+          GL_MODE: swiftshader
+        run: node scripts/shoot.mjs --from=${{ matrix.rng.from }} --to=${{ matrix.rng.to }} --fps=24 --res=1 --q=.93 --chunk=240 --guard=0 --out=out/frames
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: part-${{ matrix.rng.from }}
+          path: out/frames/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Base frames from the earlier run
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.inputs.source_run }}
+          pattern: frames-*
+          path: out/frames
+          merge-multiple: true
+      - name: This run's repaired ranges
+        uses: actions/download-artifact@v4
+        with:
+          pattern: part-*
+          path: out/parts
+          merge-multiple: true
+      - name: Splice
+        run: |
+          ls out/frames | wc -l
+          cp -f out/parts/*.jpg out/frames/
+          echo "after:"; ls out/frames | wc -l
+      - name: Encode
+        run: bash scripts/render_all.sh --encode-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xihuanni-mv-mp4
+          path: out/xihuanni-mv.mp4
+          if-no-files-found: error

@@ -1,0 +1,16 @@
+{
+  "name": "xihuanni-mv",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "description": "《喜欢你》手绘 MV：p5.brush 水彩+墨线，逐帧渲染 235.4s / 24fps",
+  "scripts": {
+    "sheet": "node render.mjs --sheet=0,1,2,3,4,5 --out=out/sheet.jpg",
+    "video": "node render.mjs --clip --out=out/video.mp4"
+  },
+  "dependencies": {
+    "p5": "^2.3.3",
+    "p5.brush": "^2.2.3",
+    "puppeteer-core": "^25.11.0"
+  }
+}

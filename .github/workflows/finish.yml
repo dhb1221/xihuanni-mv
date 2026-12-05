@@ -1,0 +1,75 @@
+name: finish
+# Re-render a few shots, splice them over an earlier full run's frames, and encode.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: "run id that already has frames-1..14 artifacts"
+        required: true
+      shots:
+        description: "comma separated shot numbers to re-render, e.g. 10 or 9,10"
+        default: "10"
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ${{ fromJSON(format('[{0}]', github.event.inputs.shots)) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Render shot ${{ matrix.shot }}
+        env:
+          GL_MODE: swiftshader
+          RES: "1"
+          GUARD: "0"
+          SEG: "240"
+          CHUNK: "240"
+        run: bash scripts/render_all.sh --from-shot=${{ matrix.shot }} --to-shot=${{ matrix.shot }} --no-encode
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fix-${{ matrix.shot }}
+          path: out/frames/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+  encode:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the earlier full run's frames
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.inputs.source_run }}
+          pattern: frames-*
+          path: out/frames
+          merge-multiple: true
+      - name: Splice the re-rendered shots over them
+        uses: actions/download-artifact@v4
+        with:
+          pattern: fix-*
+          path: out/fix
+          merge-multiple: true
+      - name: Overwrite
+        run: |
+          ls out/frames | wc -l
+          cp -f out/fix/*.jpg out/frames/
+          ls out/frames | wc -l
+      - name: Encode mp4
+        run: bash scripts/render_all.sh --encode-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xihuanni-mv-mp4
+          path: out/xihuanni-mv.mp4
+          if-no-files-found: error

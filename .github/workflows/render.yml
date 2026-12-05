@@ -1,0 +1,125 @@
+name: render-mv
+
+# Renders the 3:55 hand-drawn MV (5650 frames @ 24 fps) on GitHub's runners.
+# One job per shot, 14 in parallel, then a final job downloads every frame and encodes the mp4.
+# Everything is resumable: a job that dies just needs re-running, existing frames are skipped.
+#
+# Manual run: Actions → render-mv → Run workflow.
+#   mode = smoke  → renders 3 single frames and stops (first thing to run: proves the GL path works)
+#   mode = full   → all 14 shots + encode  (~30-90 min total on a public repo)
+#
+# Knobs that matter (they are all in scripts/, nothing to edit here):
+#   RES=1        p5.brush tears the image at res<1, so full resolution is mandatory
+#   NOPLATE=1    plates need a second WebGL context; software GL often fails to create it
+#   GL_MODE=swiftshader   runners have no Vulkan; swiftshader is Chrome's software GL
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "smoke = 3 test frames, full = whole video"
+        type: choice
+        options: [smoke, full]
+        default: smoke
+      noplate:
+        description: "1 = per-frame painting (safer on CI), 0 = use static plate cache"
+        type: choice
+        options: ["1", "0"]
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.inputs.mode != 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Render 3 frames
+        continue-on-error: true
+        env:
+          GL_MODE: swiftshader
+          NOPLATE: ${{ github.event.inputs.noplate }}
+        run: |
+          NP=""; [ "$NOPLATE" = "1" ] && NP="--noplate"; echo "noplate=$NOPLATE"
+          node scripts/shoot.mjs --times=210,6,40,60,90 --out=out/smoke --res=1 --q=.9 --guard=0 --chunk=5 $NP
+      - name: Upload smoke frames
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-frames
+          path: out/smoke/*.jpg
+          if-no-files-found: warn
+
+  render:
+    if: github.event.inputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 14
+      matrix:
+        shot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Render shot ${{ matrix.shot }}
+        env:
+          GL_MODE: swiftshader
+          RES: "1"
+          NOPLATE: ${{ github.event.inputs.noplate }}
+          GUARD: "0"
+          SEG: "240"
+          CHUNK: "240"
+        run: bash scripts/render_all.sh --from-shot=${{ matrix.shot }} --to-shot=${{ matrix.shot }} --no-encode
+      - name: Report failures
+        if: always()
+        run: |
+          if [ -s out/frames/failed.txt ]; then echo "FAILED FRAMES:"; cat out/frames/failed.txt; fi
+          ls out/frames | wc -l
+      - name: Upload frames ${{ matrix.shot }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.shot }}
+          path: out/frames/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+
+  encode:
+    if: github.event.inputs.mode == 'full'
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: out/frames
+          merge-multiple: true
+      - name: Check frame count
+        run: |
+          n=$(ls out/frames/*.jpg | wc -l); echo "$n frames"
+          if [ "$n" -lt 5650 ]; then echo "::warning::$n/5650 frames — the mp4 will have holes"; fi
+      - name: Encode mp4
+        run: bash scripts/render_all.sh --encode-only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xihuanni-mv-mp4
+          path: out/xihuanni-mv.mp4
+          if-no-files-found: error
