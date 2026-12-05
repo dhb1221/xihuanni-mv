@@ -9,6 +9,12 @@ on:
         default: "1"
       chunk:
         default: "4"
+      noplate:
+        description: "1 = no plate cache"
+        default: "0"
+      timeout:
+        description: "ms per frame"
+        default: "180000"
 jobs:
   preview:
     runs-on: ubuntu-latest
@@ -26,7 +32,16 @@ jobs:
         continue-on-error: true
         env:
           GL_MODE: swiftshader
-        run: node scripts/shoot.mjs --times="${{ github.event.inputs.times }}" --out=out/preview --res=${{ github.event.inputs.res }} --q=.92 --guard=0 --chunk=${{ github.event.inputs.chunk }}
+        run: |
+          NP=""; [ "${{ github.event.inputs.noplate }}" = "1" ] && NP="--noplate"
+          node scripts/shoot.mjs --times="${{ github.event.inputs.times }}" --out=out/preview --res=${{ github.event.inputs.res }} --q=.92 --guard=0 --chunk=${{ github.event.inputs.chunk }} --timeout=${{ github.event.inputs.timeout }} $NP 2>&1 | tee /tmp/preview.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-log
+          path: /tmp/preview.log
+          if-no-files-found: warn
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         if: always()
         with:
