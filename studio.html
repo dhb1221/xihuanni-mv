@@ -2,20 +2,33 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>喜欢你 studio</title>
+<title>喜欢你 · MV studio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Shantell+Sans:wght@800&family=Ma+Shan+Zheng&display=block">
 <style>
-  html, body { margin: 0; padding: 0; height: 100%; background: #101014; overflow: hidden; }
-  canvas { display: block; }
+  html, body { margin: 0; background: #1b1820; color: #eee; font: 13px system-ui, sans-serif; }
+  main { padding: 12px; display: grid; gap: 8px; }
+  #out { width: min(100%, 1280px); aspect-ratio: 16 / 9; height: auto; background: #F3EBDC; }
+  .p5Canvas { display: none !important; }
+  .bar { display: flex; gap: 10px; align-items: center; max-width: 1280px; }
+  #scrub { flex: 1; }
+  #tt { font-variant-numeric: tabular-nums; min-width: 190px; }
 </style>
-</head>
-<body>
 <script src="node_modules/p5/lib/p5.min.js"></script>
 <script src="node_modules/p5.brush/dist/p5.brush.js"></script>
+</head>
+<body>
+<main>
+  <canvas id="out" width="1920" height="1080"></canvas>
+  <div class="bar"><input id="scrub" type="range" min="0" max="235.4" step="0.0417" value="0"><span id="tt">loading…</span></div>
+</main>
+<!-- engine -->
 <script src="src/config.js"></script>
 <script src="src/core.js"></script>
 <script src="src/clawd.js"></script>
 <script src="src/timeline.js"></script>
+<!-- reference sheets (standalone loops) -->
 <script src="src/sheets.js"></script>
+<!-- this film -->
 <script src="src/xihuanni.js"></script>
 <script src="src/scenes/c01_rain_window.js"></script>
 <script src="src/scenes/c02_rain_street.js"></script>
@@ -24,21 +37,16 @@
 <script src="src/scenes/c05_bench_song.js"></script>
 <script src="src/scenes/c06_back_to_rain.js"></script>
 <script src="src/scenes/c07_fight.js"></script>
-<script src="src/scenes/c08_light_her.js"></script>
+<script src="src/scenes/c08_unreachable.js"></script>
 <script src="src/scenes/c09_night_walk.js"></script>
 <script src="src/scenes/c10_her_door.js"></script>
-<script src="src/scenes/c11_rain_stops.js"></script>
-<script src="src/scenes/c12_dawn_her.js"></script>
+<script src="src/scenes/c11_before_clearing.js"></script>
+<script src="src/scenes/c12_light_her.js"></script>
 <script src="src/scenes/c13_lamp_out.js"></script>
 <script src="src/scenes/c14_last_drop.js"></script>
 <script>
-  // 浏览器里看某一秒：studio.html?loop=53.9 （循环播放）；?loop=53.9&still 只看一帧。
-  // render.mjs / shoot.mjs 用 window.renderAt / window.renderSheet 接管。
-  const q = new URLSearchParams(location.search);
-  if (q.has('loop')) {
-    const sec = +q.get('loop') || 0;
-    setTimeout(() => { if (window.renderAt) window.renderAt(sec, 'image/jpeg', .92); }, 900);
-  }
+  // Open studio.html?loop=emotions (or views) to scrub a standalone loop instead of the video.
+  const q = new URLSearchParams(location.search).get('loop'); if (q && LOOPS[q]) window.LOOP = LOOPS[q];
 </script>
 </body>
 </html>

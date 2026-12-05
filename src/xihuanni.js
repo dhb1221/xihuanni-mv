@@ -31,7 +31,7 @@ const XC = {
 const ST = {
   g: 980, edge: 900, hor: 430,
   lampX: 1420, lampBase: 1006, lampHeadY: 300,
-  benchX: 1170, benchW: 330, seatY: 878, backY: 760,
+  benchX: 1160, benchW: 520, seatY: 878, backY: 700,
   doorX: 90, doorW: 180,
   shopX: 760, shopW: 320, shopTop: 210,
   treeX: 585
@@ -44,7 +44,7 @@ function band(x, y, w, h, col, op = 255, tex = .35) {
 function blob(cx, cy, rx, ry, col, op = 120, n = 26, tex = .5) {
   paint(ellPts(cx, cy, rx, ry, n), { fill: col, fillOp: op, bleed: .8, tex, border: .08, ink: null });
 }
-function stroke(pts, sw = 1, col = XC.ink, br = 'ink', curv = .5) { inkLine(pts, sw, col, br, curv); }
+function pen(pts, sw = 1, col = XC.ink, br = 'ink', curv = .5) { inkLine(pts, sw, col, br, curv); }
 function shape(pts, col, o = {}) { paint(pts, Object.assign({ wash: col, tex: .35 }, o)); }
 
 // ---------- 天空 / 海 / 地面 ----------
@@ -86,21 +86,21 @@ function seaLayer(mode) {
              : dawn ? ['#C7D8DE', '#B2C8D2', '#9DB8C4', '#8AA6B4']
              : ['#2A4258', '#22384D', '#1B2D40', '#162534'];
   for (let i = 0; i < 4; i++) band(-240, 430 + i * 118, W + 480, 126, cols[i], 255, .3);
-  stroke([[-140, 430], [700, 428], [1200, 432], [2020, 430]], 1.5, gold ? '#A9744C' : dawn ? '#6E8794' : '#0C1624', 'ink', .2);
+  pen([[-140, 430], [700, 428], [1200, 432], [2020, 430]], 1.5, gold ? '#A9744C' : dawn ? '#6E8794' : '#0C1624', 'ink', .2);
   // 波纹
   for (let i = 0; i < 28; i++) {
     const y = 446 + hash(i * 3.3) * 446;
     const w = 40 + hash(i * 7.7) * 200;
     const x = -120 + hash(i * 1.9) * (W + 240);
     const col = gold ? '#FBE6C4' : dawn ? '#EAF2F2' : '#7E97B4';
-    stroke([[x, y], [x + w * .5, y - 3], [x + w, y]], .9, mixCol(col, mode === 'night' ? '#16243A' : '#C9A06E', .45), 'inkfine', .4);
+    pen([[x, y], [x + w * .5, y - 3], [x + w, y]], .9, mixCol(col, mode === 'night' ? '#16243A' : '#C9A06E', .45), 'inkfine', .4);
   }
   // 日光/月光带
   if (gold || dawn) {
     paint([[1500, 430], [1740, 430], [1910, 900], [1270, 900]], { fill: gold ? '#FFF0CE' : '#FDF2E0', fillOp: 42, bleed: .9, tex: .6, ink: null });
     for (let i = 0; i < 15; i++) {
       const y = 450 + i * 30, w = 40 + i * 26 + hash(i) * 50;
-      stroke([[1608 - w / 2, y], [1608, y - 2], [1608 + w / 2, y]], 1.3 + hash(i * 3) * 1.4, '#FFF8E6', 'inkfine', .4);
+      pen([[1608 - w / 2, y], [1608, y - 2], [1608 + w / 2, y]], 1.3 + hash(i * 3) * 1.4, '#FFF8E6', 'inkfine', .4);
     }
   }
 }
@@ -108,12 +108,12 @@ function seaLayer(mode) {
 function groundLayer(mode) {
   const gold = mode === 'gold', dawn = mode === 'dawn';
   band(-240, 898, W + 480, 330, gold ? XC.gRoad : dawn ? '#B9B2A8' : XC.nRoad, 255, .35);
-  for (const y of [946, 1006, 1066]) stroke([[-120, y], [900, y + 6], [2020, y]], 1, gold ? '#A8845E' : '#151B2C', 'ink', .3);
+  for (const y of [946, 1006, 1066]) pen([[-120, y], [900, y + 6], [2020, y]], 1, gold ? '#A8845E' : '#151B2C', 'ink', .3);
   for (let i = 0; i < 12; i++) {
     const x = -60 + i * 180 + hash(i * 4.1) * 60;
-    stroke([[x, 946 + hash(i) * 18], [x + 4, 1090]], .8, gold ? '#B08B62' : '#161C2E', 'inkfine', .3);
+    pen([[x, 946 + hash(i) * 18], [x + 4, 1090]], .8, gold ? '#B08B62' : '#161C2E', 'inkfine', .3);
   }
-  stroke([[-120, 898], [800, 900], [2020, 898]], 2, gold ? '#8E6A46' : '#101626', 'ink', .3);
+  pen([[-120, 898], [800, 900], [2020, 898]], 2, gold ? '#8E6A46' : '#101626', 'ink', .3);
   if (gold) paint([[560, 980], [670, 980], [390, 1090], [170, 1090]], { wash: '#B98A5E', washOp: 55, tex: .6, ink: null });
 }
 
@@ -121,8 +121,8 @@ function groundLayer(mode) {
 function windowPane(x, y, w, h, col, o = {}) {
   paint(rrPts(x, y, w, h, 3), { wash: col, washOp: o.op ?? 255, tex: .3, ink: PAL.ink, sw: 1.1 });
   if (o.warm) { paint(rectPts(x + 6, y + 6, w - 12, h - 12), { fill: o.warm, fillOp: o.warmOp ?? 60, bleed: .6, tex: .5, ink: null }); }
-  stroke([[x + w / 2, y], [x + w / 2, y + h]], 1.2, PAL.ink, 'ink', .2);
-  stroke([[x, y + h / 2], [x + w, y + h / 2]], 1.2, PAL.ink, 'ink', .2);
+  pen([[x + w / 2, y], [x + w / 2, y + h]], 1.2, PAL.ink, 'ink', .2);
+  pen([[x, y + h / 2], [x + w, y + h / 2]], 1.2, PAL.ink, 'ink', .2);
 }
 
 function houseBody(mode) {
@@ -133,7 +133,7 @@ function houseBody(mode) {
   paint(rectPts(-60, 250, 440, 748), { wash: wall, tex: .45, ink: null });
   // 屋顶
   paint([[-80, 250], [400, 250], [378, 206], [0, 180]], { wash: roof, tex: .4, ink: PAL.ink, sw: 1.3 });
-  stroke([[-80, 250], [400, 250]], 2, mixCol(roof, PAL.ink, .4), 'ink', .2);
+  pen([[-80, 250], [400, 250]], 2, mixCol(roof, PAL.ink, .4), 'ink', .2);
   // 墙的暗面
   paint(rectPts(330, 250, 50, 748), { wash: wallDk, washOp: 120, tex: .5, ink: null });
   // 门：凹进去的深色，细节由 doorDetail() 现场画
@@ -145,7 +145,7 @@ function houseBody(mode) {
   // 二楼窗
   windowPane(120, 330, 110, 130, gold ? '#F6CE9C' : '#0F1626', { warm: gold ? '#FFEBC6' : '#E8B87A', warmOp: gold ? 150 : 60 });
   // 屋檐下的电线
-  stroke([[-60, 268], [180, 282], [420, 272], [700, 300], [960, 286]], 1.1, gold ? '#8A6446' : '#0B1120', 'inkfine', .4);
+  pen([[-60, 268], [180, 282], [420, 272], [700, 300], [960, 286]], 1.1, gold ? '#8A6446' : '#0B1120', 'inkfine', .4);
 }
 
 function shopBody(mode) {
@@ -170,7 +170,7 @@ function shopBody(mode) {
     // 里面的货架和吊灯
     for (let i = 0; i < 3; i++) paint(rectPts(806, 760 + i * 44, 230, 8), { wash: '#4A3226', tex: .3, ink: null });
     for (let i = 0; i < 8; i++) paint(rectPts(814 + i * 28, 748 + (i % 3) * 44, 16, 12), { wash: mixCol('#D96F5A', '#E8C46A', hash(i * 3)), tex: .3, ink: null });
-    stroke([[920, 700], [920, 726]], 1.4, '#2A1E18', 'ink', .2);
+    pen([[920, 700], [920, 726]], 1.4, '#2A1E18', 'ink', .2);
     paint(ellPts(920, 732, 14, 12, 16), { wash: '#FFE0A6', fill: '#FFF2CE', fillOp: 200, ink: null });
   }
   // 灯牌（无字：抽象色块）
@@ -199,8 +199,8 @@ function treeBody(mode) {
   for (let i = 0; i < 7; i++) {
     const y0 = 700 - i * 34;
     const dx = (i % 2 ? 1 : -1) * (40 + hash(i * 3.3) * 90);
-    stroke([[585, y0], [585 + dx * .5, y0 - 60], [585 + dx, y0 - 110 - hash(i) * 40]], 2.2, bark, 'ink', .5);
-    stroke([[585 + dx * .6, y0 - 80], [585 + dx * .6 + (i % 2 ? 40 : -40), y0 - 130]], 1.4, bark, 'inkfine', .5);
+    pen([[585, y0], [585 + dx * .5, y0 - 60], [585 + dx, y0 - 110 - hash(i) * 40]], 2.2, bark, 'ink', .5);
+    pen([[585 + dx * .6, y0 - 80], [585 + dx * .6 + (i % 2 ? 40 : -40), y0 - 130]], 1.4, bark, 'inkfine', .5);
   }
   if (gold || dawn) {
     // 花与叶
@@ -231,7 +231,7 @@ function streetBody(mode) {
   const gold = mode === 'gold', dawn = mode === 'dawn';
   paint(rectPts(380, 830, 380, 168), { wash: gold ? '#D9B589' : dawn ? '#9C948A' : '#232A42', tex: .5, ink: PAL.ink, sw: 1.1 });
   paint(rectPts(380, 818, 380, 20), { wash: gold ? '#B98D63' : dawn ? '#8A827A' : '#171E30', tex: .35, ink: PAL.ink, sw: 1 });
-  for (let i = 0; i < 9; i++) stroke([[388 + i * 42, 838], [396 + i * 42, 992]], .8, gold ? '#B08A62' : '#141A2B', 'inkfine', .3);
+  for (let i = 0; i < 9; i++) pen([[388 + i * 42, 838], [396 + i * 42, 992]], .8, gold ? '#B08A62' : '#141A2B', 'inkfine', .3);
   treeBody(mode);
   lampPost(mode);
 }
@@ -284,6 +284,7 @@ function streetLights(t, mode, o = {}) {
     glow(1620, 460, 520, '#FFF0D2', .22);
     glow(1620, 460, 200, '#FFF8E8', .2);
   }
+  lampHead(t, L, HY, 1, { lit: !gold });
 }
 
 // ---------- 长椅 / 水洼 / 雨 ----------
@@ -291,23 +292,24 @@ function bench(t, mode) {
   const gold = mode === 'gold', dawn = mode === 'dawn';
   const wood = gold ? '#C08A5C' : dawn ? '#8E7A68' : XC.wood;
   const woodDk = gold ? '#A06E46' : dawn ? '#6E5C4E' : XC.woodDk;
-  const X = ST.benchX;
+  const X = ST.benchX, HALF = 260;
   // 腿
-  for (const lx of [X - 130, X + 30, X + 120]) {
-    paint(rectPts(lx, ST.seatY + 10, 12, 90), { wash: gold ? '#5E4432' : '#161C2A', tex: .3, ink: PAL.ink, sw: 1 });
+  for (const lx of [X - 215, X - 30, X + 150]) {
+    paint(rectPts(lx, ST.seatY + 10, 14, 96), { wash: gold ? '#5E4432' : '#161C2A', tex: .3, ink: PAL.ink, sw: 1 });
   }
   // 座板
-  paint(rectPts(X - 160, ST.seatY, 320, 22), { wash: wood, tex: .4, ink: PAL.ink, sw: 1.2 });
-  stroke([[X - 158, ST.seatY + 4], [X, ST.seatY + 2], [X + 158, ST.seatY + 4]], .9, mixCol(wood, '#FFFFFF', .35), 'inkfine', .3);
-  // 靠背
-  for (const y of [ST.backY, ST.backY + 34, ST.backY + 68]) {
-    paint(rectPts(X - 160, y, 320, 18), { wash: y === ST.backY ? wood : woodDk, tex: .4, ink: PAL.ink, sw: 1.1 });
+  paint(rectPts(X - HALF, ST.seatY, HALF * 2, 22), { wash: wood, tex: .4, ink: PAL.ink, sw: 1.2 });
+  pen([[X - HALF + 4, ST.seatY + 4], [X, ST.seatY + 2], [X + HALF - 4, ST.seatY + 4]], .9, mixCol(wood, '#FFFFFF', .35), 'inkfine', .3);
+  // 靠背三条
+  for (const y of [ST.backY, ST.backY + 42, ST.backY + 84]) {
+    paint(rectPts(X - HALF, y, HALF * 2, 18), { wash: y === ST.backY ? wood : woodDk, tex: .4, ink: PAL.ink, sw: 1.1 });
   }
-  for (const lx of [X - 150, X + 130]) {
-    paint(rectPts(lx, ST.backY, 12, 108), { wash: woodDk, tex: .3, ink: PAL.ink, sw: 1 });
+  // 立柱
+  for (const lx of [X - HALF + 6, X + HALF - 20]) {
+    paint(rectPts(lx, ST.backY, 14, 200), { wash: woodDk, tex: .3, ink: PAL.ink, sw: 1 });
   }
-  // 雨水在座面上的一条高光
-  if (!gold) stroke([[X - 140, ST.seatY + 5], [X - 20, ST.seatY + 3], [X + 120, ST.seatY + 5]], 1.1, '#9FB4C8', 'inkfine', .3);
+  // 雨水高光
+  if (!gold) pen([[X - HALF + 20, ST.seatY + 5], [X - 20, ST.seatY + 3], [X + HALF - 20, ST.seatY + 5]], 1.1, '#9FB4C8', 'inkfine', .3);
 }
 
 function puddle(t, x, y, w, mode) {
@@ -320,7 +322,7 @@ function puddle(t, x, y, w, mode) {
       const k = frac(t * .55 + i / 3 + hash(x) * .5);
       if (k < .05) continue;
       const r = w * .15 + k * w * .7;
-      stroke(ellPts(x + (hash(i + x) - .5) * w * .8, y, r, r * .18, 16), .8, mixCol('#9FB4C8', '#1A2338', .35), 'inkfine', .4);
+      pen(ellPts(x + (hash(i + x) - .5) * w * .8, y, r, r * .18, 16), .8, mixCol('#9FB4C8', '#1A2338', .35), 'inkfine', .4);
     }
   }
 }
@@ -339,7 +341,7 @@ function rain(t, o = {}) {
     const y = ((h * (y1 - y0) + t * sp) % (y1 - y0)) + y0;
     const x = ((h2 * (x1 - x0) + t * sp * wind) % (x1 - x0)) + x0;
     const L = len * (.7 + hash(i * 5.7) * .7);
-    stroke([[x, y], [x - L * wind * .5, y - L * .5], [x - L * wind, y - L]], sw, mixCol(col, o.mix || '#22304C', .35), 'inkfine', .4);
+    pen([[x, y], [x - L * wind * .5, y - L * .5], [x - L * wind, y - L]], sw, mixCol(col, o.mix || '#22304C', .35), 'inkfine', .4);
   }
 }
 
@@ -352,7 +354,7 @@ function rainSplash(t, mode) {
     const x = 40 + hash(i * 2.3) * (W - 80);
     const y = 940 + hash(i * 6.1) * 130;
     const r = 3 + k * 15;
-    stroke(ellPts(x, y, r, r * .22, 10, 0), .85, mixCol('#A7BED2', '#1C2436', .45), 'inkfine', .4);
+    pen(ellPts(x, y, r, r * .22, 10, 0), .85, mixCol('#A7BED2', '#1C2436', .45), 'inkfine', .4);
   }
 }
 
@@ -372,7 +374,7 @@ function glassRain(t, x0, y0, x1, y1) {
     const len = 30 + hash(i * 4.4) * 90;
     const pts = [];
     for (let k = 0; k <= 4; k++) pts.push([sx + Math.sin(k * 1.3 + i) * 2.5, Math.max(y0, head - len * (1 - k / 4))]);
-    stroke(pts, 1.4, mixCol('#B9CCDD', '#22304C', .25), 'inkfine', .4);
+    pen(pts, 1.4, mixCol('#B9CCDD', '#22304C', .25), 'inkfine', .4);
     paint(ellPts(sx, head, 3.6, 4.4, 10), { fill: '#DCEAF2', fillOp: 150, tex: .1, ink: null });
   }
 }
@@ -408,14 +410,14 @@ function doorDetail(t, mode, o = {}) {
   paint(rrPts(X - 66, 900, 46, 62, 8), { wash: gold ? '#C97A5E' : '#5A3446', tex: .3, ink: PAL.ink, sw: 1 });
   for (let i = 0; i < 7; i++) {
     const a = -Math.PI / 2 + (i - 3) * .34;
-    stroke([[X - 43, 900], [X - 43 + Math.cos(a) * 50, 900 + Math.sin(a) * 62]], 1.6, gold ? XC.leaf : '#48624E', 'ink', .4);
+    pen([[X - 43, 900], [X - 43 + Math.cos(a) * 50, 900 + Math.sin(a) * 62]], 1.6, gold ? XC.leaf : '#48624E', 'ink', .4);
   }
   // 雨从门檐滴下（雨夜）
   if (!gold) {
     for (let i = 0; i < 5; i++) {
       const x = X - 20 + i * 46;
       const k = frac(t * .8 + i * .31);
-      stroke([[x, 626], [x, 626 + k * 40]], 1, mixCol('#AFC4D8', '#22304C', .3), 'inkfine', .4);
+      pen([[x, 626], [x, 626 + k * 40]], 1, mixCol('#AFC4D8', '#22304C', .3), 'inkfine', .4);
     }
   }
 }
@@ -441,19 +443,19 @@ function umbrellaOpen(t, x, y, s, rot, col, o = {}) {
   // 伞骨
   for (let i = 0; i < 4; i++) {
     const px = -R * .8 + i * (1.6 * R / 3);
-    stroke([P(0, -H - .5 * s), P(px * .55, -H - .2 * s), P(px, -H + .1 * s)], 1.2, mixCol(col, PAL.ink, .35), 'inkfine', .3);
+    pen([P(0, -H - .5 * s), P(px * .55, -H - .2 * s), P(px, -H + .1 * s)], 1.2, mixCol(col, PAL.ink, .35), 'inkfine', .3);
   }
   // 伞柄
-  stroke([P(0, -H + .12 * s), P(0, -.1 * s)], 3.2, '#3A2A24', 'ink', .2);
-  stroke([P(0, -.1 * s), P(-.18 * s, .04 * s), P(-.3 * s, -.04 * s)], 2.4, '#3A2A24', 'ink', .3);
+  pen([P(0, -H + .12 * s), P(0, -.1 * s)], 3.2, '#3A2A24', 'ink', .2);
+  pen([P(0, -.1 * s), P(-.18 * s, .04 * s), P(-.3 * s, -.04 * s)], 2.4, '#3A2A24', 'ink', .3);
   // 伞面高光
-  stroke([P(-.55 * s, -H - .2 * s), P(-.2 * s, -H - .45 * s), P(.15 * s, -H - .38 * s)], 1.4, mixCol(String(col).slice(0, 7), '#FFF6E0', .5), 'inkfine', .4);
+  pen([P(-.55 * s, -H - .2 * s), P(-.2 * s, -H - .45 * s), P(.15 * s, -H - .38 * s)], 1.4, mixCol(String(col).slice(0, 7), '#FFF6E0', .5), 'inkfine', .4);
   // 滴水
   if (o.drip) {
     for (let i = 0; i < 4; i++) {
       const px = -R + (i + .5) * (2 * R / 4);
       const k = frac(t * 1.4 + i * .29);
-      stroke([P(px, -H + .14 * s), P(px, -H + .14 * s + k * .5 * s)], 1.1, mixCol(col, '#AFC4D8', .4), 'inkfine', .4);
+      pen([P(px, -H + .14 * s), P(px, -H + .14 * s + k * .5 * s)], 1.1, mixCol(col, '#AFC4D8', .4), 'inkfine', .4);
     }
   }
 }
@@ -463,8 +465,8 @@ function umbrellaClosed(t, x, y, s, rot, col) {
   const P = (px, py) => [x + px * s * cs - py * s * sn, y + px * s * sn + py * s * cs];
   paint(ribbon([P(0, 0), P(0, -.5), P(0, -1.3)], .18 * s, .1 * s), { wash: col, tex: .35, ink: PAL.ink, sw: 1.2 });
   paint(ribbon([P(0, -1.3), P(0, -1.42)], .26 * s, .1 * s), { wash: mixCol(col, PAL.ink, .25), tex: .3, ink: PAL.ink, sw: 1 });
-  stroke([P(0, -.1), P(-.06, .02), P(-.24, 0)], 2.6, '#3A2A24', 'ink', .3);
-  stroke([P(0, -.9), P(.02, -1.1)], 1, mixCol(col, '#FFFFFF', .4), 'inkfine', .4);
+  pen([P(0, -.1), P(-.06, .02), P(-.24, 0)], 2.6, '#3A2A24', 'ink', .3);
+  pen([P(0, -.9), P(.02, -1.1)], 1, mixCol(col, '#FFFFFF', .4), 'inkfine', .4);
 }
 
 // 耳机：线 + 两个耳塞
@@ -473,8 +475,8 @@ function earphone(t, x, y, s, o = {}) {
   const a = o.rot || 0, cs = Math.cos(a), sn = Math.sin(a);
   const P = (px, py) => [x + px * s * cs - py * s * sn, y + px * s * sn + py * s * cs];
   const sag = o.sag ?? .35;
-  stroke([P(-.9, 0), P(-.4, sag * s), P(.3, sag * s * .8), P(.9, 0)], 1.4, col, 'inkfine', .5);
-  stroke([P(0, sag * s * .9), P(0, sag * s * .9 + .3 * s)], 1.4, col, 'inkfine', .3);
+  pen([P(-.9, 0), P(-.4, sag * s), P(.3, sag * s * .8), P(.9, 0)], 1.4, col, 'inkfine', .5);
+  pen([P(0, sag * s * .9), P(0, sag * s * .9 + .3 * s)], 1.4, col, 'inkfine', .3);
   for (const [px, py, r] of [[-.9, 0, .16], [.9, 0, .16]]) {
     paint(ellPts(...P(px, py), r * s, r * s * 1.2, 12), { wash: '#2E2A34', fill: '#4A4550', fillOp: 200, tex: .2, ink: PAL.ink, sw: .8 });
     paint(ellPts(...P(px - .04, py - .04), r * s * .5, r * s * .6, 10), { wash: '#8E8A94', tex: .2, ink: null });
@@ -546,9 +548,9 @@ function himClothes(u, sw, o, gold) {
   paint([[-1.3 * u, -6.7 * u], [-.5 * u, -6.6 * u], [-1.0 * u, -3.6 * u], [-2.0 * u, -3.8 * u]],
         { wash: scarf, fill: mixCol(scarf, '#5A1E24', .3), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .6 });
   // 外套下摆
-  stroke([[-4.7 * u, -3.0 * u], [-2 * u, -2.9 * u], [0, -3.05 * u], [2.6 * u, -2.9 * u], [4.7 * u, -3.0 * u]], sw * .6, coatDk, 'ink', .4);
+  pen([[-4.7 * u, -3.0 * u], [-2 * u, -2.9 * u], [0, -3.05 * u], [2.6 * u, -2.9 * u], [4.7 * u, -3.0 * u]], sw * .6, coatDk, 'ink', .4);
   // 肩上的水光（雨夜）
-  if (!gold) stroke([[-4.4 * u, -7.5 * u], [-3.2 * u, -7.9 * u], [-1.6 * u, -8.0 * u]], sw * .7, '#9FB4C8', 'inkfine', .3);
+  if (!gold) pen([[-4.4 * u, -7.5 * u], [-3.2 * u, -7.9 * u], [-1.6 * u, -8.0 * u]], sw * .7, '#9FB4C8', 'inkfine', .3);
   if (o && o.collar) paint([[0, -7.6 * u], [1.6 * u, -7.2 * u], [0.4 * u, -6.4 * u]], { wash: skin, tex: .2, ink: null });
 }
 
@@ -584,7 +586,7 @@ function herClothes(u, sw, o, gold) {
           { wash: dress, fill: mixCol(dress, '#FFFFFF', .18), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .7 });
   }
   // 腰带
-  stroke([[-2.5 * u, -4.6 * u], [0, -4.4 * u], [2.5 * u, -4.6 * u]], sw * .8, dressDk, 'ink', .3);
+  pen([[-2.5 * u, -4.6 * u], [0, -4.4 * u], [2.5 * u, -4.6 * u]], sw * .8, dressDk, 'ink', .3);
   // 方领
   paint([[-2.2 * u, -7.4 * u], [0, -6.4 * u], [2.2 * u, -7.4 * u], [1.4 * u, -7.9 * u], [0, -7.1 * u], [-1.4 * u, -7.9 * u]],
         { wash: '#FBEAD8', tex: .2, ink: PAL.ink, sw: sw * .6 });
@@ -639,7 +641,7 @@ function roomBody() {
   band(-120, 520, W + 240, 60, '#2E2740', 255, .5);
   // 地板
   band(-120, 560, W + 240, 660, '#2A2333', 255, .45);
-  for (let i = 0; i < 6; i++) stroke([[-120, 620 + i * 96], [960, 628 + i * 96], [2040, 620 + i * 96]], .9, '#1C1727', 'ink', .3);
+  for (let i = 0; i < 6; i++) pen([[-120, 620 + i * 96], [960, 628 + i * 96], [2040, 620 + i * 96]], .9, '#1C1727', 'ink', .3);
   // 窗洞（外面是雨夜）
   paint(rectPts(548, 128, 712, 700), { wash: '#0E1729', tex: .3, ink: PAL.ink, sw: 2 });
   paint(rectPts(566, 146, 676, 664), { wash: '#101B31', tex: .3, ink: null });
@@ -649,8 +651,8 @@ function roomBody() {
   for (const [x, y, r, c] of bok) blob(x, y, r, r * .82, c, 60, 22, .3);
   // 雨夜的窗框
   paint(rectPts(548, 128, 712, 700), { ink: PAL.ink, sw: 2.2 });
-  stroke([[904, 136], [904, 812]], 7, '#1E2438', 'ink', .2);
-  stroke([[556, 470], [1252, 470]], 7, '#1E2438', 'ink', .2);
+  pen([[904, 136], [904, 812]], 7, '#1E2438', 'ink', .2);
+  pen([[556, 470], [1252, 470]], 7, '#1E2438', 'ink', .2);
   // 窗台
   paint(rectPts(520, 800, 768, 26), { wash: '#3A2E3E', tex: .4, ink: PAL.ink, sw: 1.2 });
   paint(rectPts(520, 826, 768, 14), { wash: '#2A2232', tex: .4, ink: PAL.ink, sw: 1 });
@@ -710,4 +712,35 @@ function wetGleam(t, mode) {
     const k = frac(t * .7 + i * .23);
     paint(ellPts(x, y, 2.2, .9, 8), { fill: '#C6D9E8', fillOp: 50 + k * 80, bleed: .3, tex: .1, ink: null });
   }
+}
+
+// ---------- 路灯（现场画，近景也清晰）----------
+function lampHead(t, x, y, s = 1, o = {}) {
+  const lit = o.lit !== false;
+  const metal = o.metal || '#121A2A';
+  const K = (px, py) => [x + px * s, y + py * s];
+  // 顶盖与尖顶
+  paint([K(-30, -46), K(30, -46), K(22, -58), K(-22, -58)], { wash: metal, tex: .3, ink: PAL.ink, sw: 1.2 });
+  paint(ellPts(...K(0, -62), 8 * s, 5 * s, 12), { wash: metal, tex: .3, ink: PAL.ink, sw: 1 });
+  // 灯罩
+  paint([K(-44, 10), K(44, 10), K(30, -44), K(-30, -44)], { wash: lit ? '#2A2A34' : metal, tex: .35, ink: PAL.ink, sw: 1.4 });
+  // 玻璃与灯泡
+  paint([K(-32, 8), K(32, 8), K(26, -34), K(-26, -34)], { wash: lit ? '#FFE0A8' : '#2A3448', fill: lit ? '#FFF6DC' : '#8FA8C0', fillOp: lit ? 210 : 40, tex: .2, ink: PAL.ink, sw: 1 });
+  if (lit) {
+    paint(ellPts(...K(0, -10), 13 * s, 17 * s, 16), { wash: '#FFF6DC', fill: '#FFFFFF', fillOp: 230, tex: .1, ink: null });
+    paint(ellPts(...K(0, -10), 7 * s, 9 * s, 12), { wash: '#FFFFFF', tex: .1, ink: null });
+  }
+  // 罩沿、支架
+  pen([K(-42, 8), K(-20, 12), K(20, 12), K(42, 8)], 1.4, lit ? '#FFE7B8' : '#8FA0B8', 'inkfine', .4);
+  pen([K(-6, -62), K(-6, -82)], 3 * s, metal, 'ink', .2);
+  pen([K(-6, -82), K(20, -86), K(34, -72)], 3 * s, metal, 'ink', .3);
+}
+
+// S3 的「主角灯」：同一盏灯放大画，背景另画，不用街景 plate
+function lampHero(t, x, y, s = 2.6) {
+  const metal = '#141C2C';
+  // 灯柱
+  paint(ribbon([[x, y + 640 * s / 2.6], [x - 8, y + 380 * s / 2.6], [x + 4, y + 120]], 26 * s / 2.6, 16 * s / 2.6), { wash: metal, tex: .35, ink: PAL.ink, sw: 2 });
+  pen([[x + 10, y + 140], [x + 26, y + 150], [x + 40, y + 120]], 3 * s / 2.6, metal, 'ink', .3);
+  lampHead(t, x, y, s);
 }
