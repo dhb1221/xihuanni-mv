@@ -1,38 +1,43 @@
 name: render-mv
-
-# Renders the 3:55 hand-drawn MV (5650 frames @ 24 fps) on GitHub's runners.
-# One job per shot, 14 in parallel, then a final job downloads every frame and encodes the mp4.
-# Everything is resumable: a job that dies just needs re-running, existing frames are skipped.
+# Full render of 喜欢你 MV (5650 frames @ 24 fps, 1920x1080) on GitHub runners.
 #
-# Manual run: Actions → render-mv → Run workflow.
-#   mode = smoke  → renders 3 single frames and stops (first thing to run: proves the GL path works)
-#   mode = full   → all 14 shots + encode  (~30-90 min total on a public repo)
+#   mode=smoke  → 5 stills, ~5 min, checks that the page renders at all
+#   mode=full   → plan → 23 render jobs (frame shards) → encode → verify
 #
-# Knobs that matter (they are all in scripts/, nothing to edit here):
-#   RES=1        p5.brush tears the image at res<1, so full resolution is mandatory
-#   NOPLATE=1    plates need a second WebGL context; software GL often fails to create it
-#   GL_MODE=swiftshader   runners have no Vulkan; swiftshader is Chrome's software GL
-
+# Shards come from scripts/shards.mjs, which reads the shot table straight out
+# of scripts/render_all.sh, so the plan and the renderer can never disagree.
+# Each job stays well under the 350 min limit even at the slow noplate rates.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "smoke = 3 test frames, full = whole video"
+        description: "smoke = 5 stills only, full = all 5650 frames + encode + verify"
         type: choice
         options: [smoke, full]
         default: smoke
       noplate:
-        description: "1 = per-frame painting (safer on CI), 0 = use static plate cache"
+        description: "1 = never bake static plates (slow, 50-176 s/frame), 0 = bake plates once (fast)"
         type: choice
         options: ["1", "0"]
         default: "1"
-
+      maxframes:
+        description: "full only: max frames per job (300 ≈ 23 jobs)"
+        type: string
+        default: "300"
+      parallel:
+        description: "full only: how many render jobs at once"
+        type: string
+        default: "20"
+      chunk:
+        description: "full only: frames per headless page (cold start ~94 s, keep it large)"
+        type: string
+        default: "240"
 permissions:
   contents: read
 
 jobs:
   smoke:
-    if: github.event.inputs.mode != 'full'
+    if: inputs.mode != 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -44,31 +49,49 @@ jobs:
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
           echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
-      - name: Render 3 frames
-        continue-on-error: true
+      - name: Render 5 stills
         env:
           GL_MODE: swiftshader
-          NOPLATE: ${{ github.event.inputs.noplate }}
+          NOPLATE: ${{ inputs.noplate }}
         run: |
-          NP=""; [ "$NOPLATE" = "1" ] && NP="--noplate"; echo "noplate=$NOPLATE"
+          NP=""; [ "$NOPLATE" = "1" ] && NP="--noplate"
           node scripts/shoot.mjs --times=210,6,40,60,90 --out=out/smoke --res=1 --q=.9 --guard=0 --chunk=5 $NP
-      - name: Upload smoke frames
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: smoke-frames
           path: out/smoke/*.jpg
           if-no-files-found: warn
+          retention-days: 7
+
+  plan:
+    if: inputs.mode == 'full'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plan frame shards
+        id: plan
+        run: |
+          node scripts/shards.mjs --max="${{ inputs.maxframes }}" | tee /tmp/plan.txt
+          node scripts/shards.mjs --max="${{ inputs.maxframes }}" --github > /tmp/matrix.json
+          {
+            echo "matrix<<__MATRIX_EOF__"
+            cat /tmp/matrix.json
+            echo "__MATRIX_EOF__"
+          } >> "$GITHUB_OUTPUT"
 
   render:
-    if: github.event.inputs.mode == 'full'
+    if: inputs.mode == 'full'
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 14
-      matrix:
-        shot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -78,48 +101,124 @@ jobs:
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
           echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
-      - name: Render shot ${{ matrix.shot }}
+      - name: Render frames ${{ matrix.from }}-${{ matrix.to }} (${{ matrix.label }}, ${{ matrix.frames }} frames)
         env:
           GL_MODE: swiftshader
           RES: "1"
-          NOPLATE: ${{ github.event.inputs.noplate }}
+          NOPLATE: ${{ inputs.noplate }}
           GUARD: "0"
-          SEG: "240"
-          CHUNK: "240"
-        run: bash scripts/render_all.sh --from-shot=${{ matrix.shot }} --to-shot=${{ matrix.shot }} --no-encode
-      - name: Report failures
+          CHUNK: ${{ inputs.chunk }}
+          SEG: ${{ matrix.frames }}
+        run: |
+          set -o pipefail
+          bash scripts/render_all.sh --from-frame=${{ matrix.from }} --to-frame=${{ matrix.to }} --no-encode 2>&1 | tee /tmp/render.log
+      - name: Report
         if: always()
         run: |
-          if [ -s out/frames/failed.txt ]; then echo "FAILED FRAMES:"; cat out/frames/failed.txt; fi
-          ls out/frames | wc -l
-      - name: Upload frames ${{ matrix.shot }}
-        uses: actions/upload-artifact@v4
+          echo "### ${{ matrix.label }}: frames ${{ matrix.from }}-${{ matrix.to }}"
+          grep -E '^\[page\]|^\[console:(warning|error)\]|^\[console:log\] \[plate\]|^done |ms  [0-9]+ kB|!!' /tmp/render.log | tail -40 || true
+          if [ -f out/frames/failed.txt ]; then echo "#### failed frames"; cat out/frames/failed.txt; fi
+          ls out/frames/*.jpg 2>/dev/null | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: frames-${{ matrix.shot }}
-          path: out/frames/*.jpg
+          name: frames-${{ matrix.from }}-${{ matrix.to }}
+          path: |
+            out/frames/*.jpg
+            out/frames/failed.txt
           if-no-files-found: warn
           retention-days: 7
 
   encode:
-    if: github.event.inputs.mode == 'full'
+    if: inputs.mode == 'full'
     needs: render
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Pull every shard
+        uses: actions/download-artifact@v4
         with:
           pattern: frames-*
           path: out/frames
           merge-multiple: true
-      - name: Check frame count
+      - name: Check that all 5650 frames are there
         run: |
-          n=$(ls out/frames/*.jpg | wc -l); echo "$n frames"
-          if [ "$n" -lt 5650 ]; then echo "::warning::$n/5650 frames — the mp4 will have holes"; fi
+          have=$(ls out/frames/f*.jpg | wc -l)
+          echo "frames: $have / 5650"
+          if [ "$have" -lt 5650 ]; then
+            echo "::error::$((5650 - have)) frames are missing — re-run the failed shards before encoding"
+            node -e '
+              const fs = require("fs"), MIN = 6000;
+              const bad = [];
+              for (let i = 0; i < 5650; i++) {
+                const f = "out/frames/f" + String(i).padStart(5, "0") + ".jpg";
+                let sz = 0;
+                try { sz = fs.statSync(f).size; } catch {}
+                if (sz < MIN) bad.push(i + (sz ? "(" + sz + "B)" : ""));
+                if (bad.length > 40) break;
+              }
+              console.log("missing/blank: " + bad.join(" "));
+            '
+            exit 1
+          fi
       - name: Encode mp4
-        run: bash scripts/render_all.sh --encode-only
+        run: |
+          ls out/frames/f*.jpg | wc -l
+          bash scripts/render_all.sh --encode-only
+      - name: Contact sheet (24 samples) + black-frame audit
+        run: |
+          ffmpeg -y -hide_banner -loglevel warning -framerate 24 -i out/frames/f%05d.jpg \
+            -vf "select='not(mod(n\,236))',scale=480:-1,tile=6x4" -frames:v 1 out/sheet.jpg
+          node -e '
+            const fs = require("fs");
+            const small = [];
+            for (let i = 0; i < 5650; i++) {
+              const f = "out/frames/f" + String(i).padStart(5, "0") + ".jpg";
+              const sz = fs.statSync(f).size;
+              if (sz < 10000) small.push(i + ":" + sz + "B");
+            }
+            console.log("suspicious (<10 kB) frames: " + (small.length ? small.slice(0, 60).join(" ") : "none"));
+            if (small.length) console.log("::warning::" + small.length + " frames below 10 kB — check the contact sheet");
+          '
+          ls -lh out/sheet.jpg out/xihuanni-mv.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: xihuanni-mv-mp4
-          path: out/xihuanni-mv.mp4
+          path: |
+            out/xihuanni-mv.mp4
+            out/sheet.jpg
           if-no-files-found: error
+          retention-days: 14
+
+  verify:
+    if: inputs.mode == 'full'
+    needs: encode
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xihuanni-mv-mp4
+          path: out
+      - name: ffprobe the deliverable
+        run: |
+          ffprobe -v error -show_entries format=duration,size,bit_rate \
+                  -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate \
+                  -of default=noprint_wrappers=1 out/xihuanni-mv.mp4 | tee /tmp/probe.txt
+          dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out/xihuanni-mv.mp4)
+          audio=$(ffprobe -v error -select_streams a -show_entries stream=codec_name -of csv=p=0 out/xihuanni-mv.mp4)
+          wh=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 out/xihuanni-mv.mp4)
+          fps=$(ffprobe -v error -select_streams v:0 -show_entries stream=r_frame_rate -of csv=p=0 out/xihuanni-mv.mp4)
+          echo "duration=$dur audio=$audio size=$wh fps=$fps"
+          awk -v d="$dur" 'BEGIN { if (d < 235.0 || d > 235.8) { print "::error::duration " d " is not 235.4 s"; exit 1 } }'
+          [ -n "$audio" ] || { echo "::error::no audio stream"; exit 1; }
+          [ "$wh" = "1920,1080" ] || { echo "::error::video is $wh, not 1920,1080"; exit 1; }
+          [ "$fps" = "24/1" ] || { echo "::error::fps is $fps, not 24/1"; exit 1; }
+          echo "OK: 235.4 s, 1920x1080, 24 fps, audio present"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xihuanni-mv-probe
+          path: /tmp/probe.txt

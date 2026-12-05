@@ -1,168 +1,262 @@
 // S12  2:54.01–3:17.50  光里的她（最后一遍副歌）
 // 歌词：喜欢你 那双眼动人 / 笑声更迷人 / 愿再可 轻抚你 / 那可爱面容 / 挽手说梦话 / 像昨天 你共我
-// reads：灯下先是只有一团光 → 她从光里出来 → 两个人在路灯下靠近 → 她笑 → 他摸她的脸 →
-//        牵着手，她说着话 → 拉远，她化成金色的光点往上升，他一个人站在灯下。
+// reads：天亮前街上只有灯的光 → 金色光点从灯下聚成她 → 他走近、她笑 →
+//        他的手贴上她的脸（轻抚那可爱面容）→ 手滑下来扣在一起（挽手说梦话）→
+//        她后退一步笑着 → 化成上升的光点 → 他一个人站着、睁着眼、笑里有泪 → 光漫成晨白。
+// 承接：c11 他坐长椅仰头、雨变细 → 这里雨已经停了，没有雨，只有上升的金尘；出到 c13 清早的空街。
 (() => {
   const T0 = 174.01;
+  const G = 980;                     // 地面线
+  const UX = 30;                     // 人物单位：一个镜头里不变，靠近靠摄影机推
+  const HIM_X = 1110, HER_X = 1435;  // 两张脸离得够近，他的手才够得到她的脸
+  const HIP_X = HIM_X + 4.9 * UX, HIP_Y = G - 4.5 * UX;   // 他的肩（手臂枢轴）≈ (1257, 845)
+  const ARM = 2.2 * UX;                                   // 手臂长 ≈ 66
+  const A_CHEEK = -.30;              // 手臂角度：贴她脸颊
+  const A_JOIN = -.80;               // 手臂角度：落到她手边牵手
+  const JOIN_X = HIP_X + ARM * Math.cos(A_JOIN);
+  const JOIN_Y = HIP_Y - ARM * Math.sin(A_JOIN);
+
+  // 摄影机关键帧：一条连续的曲线，段和段之间不跳
+  function kf1(lt, pts) {
+    if (lt <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) {
+      if (lt < pts[i][0]) {
+        const k = (lt - pts[i - 1][0]) / (pts[i][0] - pts[i - 1][0]);
+        return lerp(pts[i - 1][1], pts[i][1], ease(k));
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+
+  // ---------------- 他的手：贴在她脸上（画在她之后，才压得住她的脸） ----------------
+  function handOnCheek(px, py, u, k) {
+    if (k <= .06) return;
+    const r = u * .80 * (.60 + .40 * k);
+    paint(ellPts(px, py, r * .92, r, 12, .3 + k, -.2),
+          { wash: '#C98F72', washOp: 235 * clamp(k * 2), fill: '#AE6A52', fillOp: 90 * clamp(k * 2),
+            tex: .3, ink: '#4A2A22', sw: 1.7, br: 'ink', curv: .7 });
+    // 四指顺着她的脸颊弯上去
+    for (let i = 0; i < 4; i++) {
+      const a = -.85 + i * .40;
+      const bx = px + Math.cos(a) * r * .66, by = py + Math.sin(a) * r * .66;
+      const L = u * (.46 - i * .05) * k;
+      pen([[bx, by],
+           [bx + Math.cos(a) * L * .6, by + Math.sin(a) * L * .6],
+           [bx + Math.cos(a + .5) * L, by + Math.sin(a + .5) * L]],
+          u * .13, '#AE6A52', 'ink', .9);
+    }
+    // 拇指
+    pen([[px + r * .5, py - r * .5], [px + r * .95, py - r * .1], [px + r * .85, py + r * .4]],
+        u * .15, '#AE6A52', 'ink', .9);
+  }
+
+  // ---------------- 扣在一起的手 ----------------
+  function handJoin(px, py, u, k, herEdge) {
+    if (k <= .08) return;
+    const g = .40 + .60 * clamp(k);
+    // 她的手臂从身体边上过来
+    pen([[herEdge - u * .2, py + u * 1.6], [herEdge - u * .5, py + u * .9], [px + u * .1, py - u * .05]],
+        u * .26 * g, '#E8B396', 'ink', .6);
+    // 他的手（下面）
+    paint(ellPts(px - u * .06, py + u * .10, u * .56 * g, u * .44 * g, 12, 1.2, -.25),
+          { wash: '#C98F72', washOp: 240 * clamp(k * 2), fill: '#AE6A52', fillOp: 80 * clamp(k * 2),
+            tex: .3, ink: '#4A2A22', sw: 1.5, br: 'ink' });
+    // 她的手背（上面）
+    paint(ellPts(px + u * .10, py - u * .06, u * .52 * g, u * .40 * g, 12, 1.1, .3),
+          { wash: '#F3C6AA', washOp: 240 * clamp(k * 2), fill: '#CE9078', fillOp: 70 * clamp(k * 2),
+            tex: .3, ink: '#4A2A22', sw: 1.4, br: 'ink' });
+    // 她的手指扣在外面
+    if (k > .5) {
+      for (let i = 0; i < 3; i++) {
+        pen([[px - u * .1, py + u * (.06 + i * .12)], [px + u * (.34 + i * .02), py + u * (.02 + i * .13)]],
+            u * .12 * g, '#E8B396', 'ink', .7);
+      }
+    }
+  }
 
   shots([[T0, (t, lt, dur) => {
-    const himX = 1230, herX = 1400;
-
-    let cx = 1290, cy = 690, z = 1.24;
-    if (lt < 3.0) { cx = 1300; cy = 700; z = 1.28; }
-    else if (lt < 9.2) {
-      const k = ease((lt - 3.0) / 6.2);
-      cx = lerp(1300, 1310, k); cy = 690; z = lerp(1.28, 1.6, k);
-    } else if (lt < 14.5) {
-      cx = 1348; cy = 626; z = 1.98;
-    } else if (lt < 19.0) {
-      const k = ease((lt - 14.5) / 4.5);
-      cx = lerp(1300, 1305, k); cy = lerp(676, 682, k); z = lerp(1.52, 1.62, k);
-    } else {
-      const k = ease((lt - 19.0) / Math.max(.01, dur - 19.0));
-      cx = lerp(1300, 1320, k); cy = lerp(690, 700, k); z = lerp(1.55, 1.06, k);
-    }
+    // ---------------- 摄影机 ----------------
+    const cx = kf1(lt, [[0, 1288], [3.4, 1296], [6.6, 1304], [9.4, 1316], [12.8, 1338],
+                        [15.2, 1342], [18.4, 1308], [20.2, 1306], [23.5, 1294]]);
+    const cy = kf1(lt, [[0, 704], [3.4, 712], [6.6, 758], [9.4, 782], [12.8, 800],
+                        [15.2, 802], [18.4, 784], [20.2, 786], [23.5, 816]]);
+    const z  = kf1(lt, [[0, 1.05], [3.4, 1.09], [6.6, 1.22], [9.4, 1.36], [12.8, 1.94],
+                        [15.2, 1.98], [18.4, 1.36], [20.2, 1.34], [23.5, 1.13]]);
     camBegin(cx, cy, z);
 
-    // ---------- 世界：夜将尽，灯是暖的 ----------
+    // ---------------- 世界：天亮前，整条街只剩灯的光 ----------------
     if (!plate('street:night', -140, -140, 2220, 1360, () => streetBody('night'))) streetBody('night');
     streetLights(t, 'night', { lampOn: true });
     bench(t, 'night');
-    puddle(t, 1080, 1016, 280, 'night');
-    // 暖色从灯那里漫开
-    const warmK = clamp(lt / 4);
-    glow(1420, 420, 620, '#FFCE8A', .12 + .1 * warmK);
-    paint(rectPts(-200, -200, W + 400, H + 400), { fill: '#FFD9A8', fillOp: 14 * warmK, bleed: .98, tex: .55, ink: null });
+    puddle(t, 1090, 1016, 300, 'night');
 
-    // 光柱里先出来一团光
-    const bloomK = clamp(seg(lt, .9, 2.7));
-    if (bloomK > 0 && bloomK < 1) {
-      for (let i = 0; i < 22; i++) {
-        const a = hash(i * 3.7) * TAU, rr = 20 + hash(i * 8.1) * 150 * bloomK;
-        const x = herX + Math.cos(a) * rr * .7, y = 980 - 5 * 36 + Math.sin(a) * rr * 1.4;
-        blob(x, y, 4 + hash(i) * 10, 4 + hash(i) * 8, i % 2 ? '#FFE2B0' : '#FFEECB', 140, 8);
+    // 光的颜色一层层走：夜蓝 → 青 → 金 → 晨白
+    const goldK = clamp(seg(lt, 1.2, 10.6));    // 暖金从灯下漫开
+    const dawnK = clamp(seg(lt, 15.8, 22.6));   // 天边一线青，慢慢变宽
+    const warmK = clamp(seg(lt, 9.0, 21.6));    // 太阳快出来，整片暖起来
+    const veilK = clamp(seg(lt, 22.2, 23.49));  // 最后漫成晨白
+
+    // 天边一线青（呼应 c11 结尾那道天光）
+    if (dawnK > 0) {
+      for (let i = 0; i < 2; i++) {
+        blob(1300, 432 - i * 30, 620 + i * 220, 46 + i * 34 + 54 * dawnK,
+             i ? '#C8D3CD' : '#8CA3B4', 30 + 34 * dawnK, 10, .8);
       }
-      glow(herX, 800, 300 * bloomK, '#FFE0AC', .35);
+      glow(1300, 470, 980, '#DDE4D8', .12 * dawnK);
+    }
+    // 灯的暖光：灯罩、光团、地面
+    glow(ST.lampX, 372, 660, '#FFC079', .12 + .10 * goldK);
+    glow(ST.lampX, 950, 470, '#FFD08A', .10 + .16 * goldK);
+    paint(rectPts(-240, -240, W + 480, H + 480),
+          { fill: '#FFD9A8', fillOp: 10 * goldK + 26 * warmK * warmK, bleed: .98, tex: .58, ink: null });
+
+    // 灯下上升的金尘（不是雨：雨已经停了）
+    const dustK = clamp(seg(lt, .5, 5.0));
+    let dustN = 24;
+    if (lt > 19.6) dustN = 24 + Math.round(26 * clamp(seg(lt, 19.6, 22.4)));
+    for (let i = 0; i < dustN; i++) {
+      const sd = i * 1.77 + 3.3;
+      const f = frac(t * (.075 + hash(sd) * .075) + hash(sd * 2.1));
+      const x = ST.lampX - 210 + hash(sd * 3.7) * 420 + Math.sin(f * 6.283 + i) * 16;
+      const y = 1020 - f * (540 + hash(sd * 5.3) * 280);
+      const a = Math.sin(f * Math.PI);
+      paint(ellPts(x, y, 2.2 + hash(sd * 7.1) * 3.2, 2.0 + hash(sd * 9.3) * 2.8, 7, .5, f * 3),
+            { wash: '#FFE7BC', washOp: 210 * a * dustK, tex: .2, ink: null });
     }
 
-    // ---------- A：他站起、走向灯 ----------
-    if (lt < 3.0) {
-      const standK = clamp(seg(lt, .2, 1.4));
-      const wx = lerp(1160, himX, ease(clamp(lt / 3.0)));
-      him(wx, lerp(938, 980, standK), 32, t, {
-        light: 'night', emo: 'hopeful',
+    // ---------------- 她：金光先在灯下聚成一团，再聚成她 ----------------
+    const gather = clamp(seg(lt, 2.3, 3.80));
+    if (gather > 0 && gather < 1) {
+      for (let i = 0; i < 44; i++) {
+        const sd = i * 2.31 + 7.7;
+        const a0 = hash(sd) * TAU;
+        const r0 = 110 + hash(sd * 3.3) * 320;
+        const sx = HER_X + Math.cos(a0) * r0 * .85;
+        const sy = 800 + Math.sin(a0) * r0 * 1.35;
+        const tx = HER_X + (hash(sd * 5.1) - .5) * 8.4 * UX;
+        const ty = G - 7.6 * UX + hash(sd * 7.9) * 6.2 * UX;
+        const e = ease(gather);
+        paint(ellPts(lerp(sx, tx, e), lerp(sy, ty, e), 5, 4.6, 8, .6),
+              { wash: i % 3 ? '#FFE3B4' : '#FFF2D8', washOp: 235, tex: .25, ink: null });
+      }
+      glow(HER_X, 810, 240 * gather, '#FFE4B8', .30 * (1 - gather * .45));
+    }
+    const herOn = lt >= 3.72;
+    const herBody = herOn && lt < 21.5;
+
+    // ---------------- 他：走进来、停住、抬手 ----------------
+    const walkIn = stroll(t, T0 + .4, T0 + 3.2, 934, 1070, UX);
+    const walkUp = stroll(t, T0 + 4.9, T0 + 6.5, 1070, HIM_X, UX);
+    let hx = HIM_X, hwalk = 0;
+    if (lt < 3.2) { hx = walkIn.x; hwalk = walkIn.walk; }
+    else if (lt < 4.9) { hx = 1070; }
+    else if (lt < 6.5) { hx = walkUp.x; hwalk = walkUp.walk; }
+
+    const raiseK = ease(seg(lt, 12.5, 13.7));   // 手抬起来
+    const slideK = ease(seg(lt, 15.5, 16.7));   // 手从脸滑到牵手
+    const dropK = ease(seg(lt, 20.7, 22.2));    // 手放下
+    let aR = lerp(-1.35, A_CHEEK, raiseK);
+    aR = lerp(aR, A_JOIN, slideK);
+    aR = lerp(aR, -1.30, dropK);
+
+    let hEyes = 'look', hMouth = 'flat', hLookX = .3, hLookY = .45, hBlush = .1, hEmo = 'hopeful', hSq = 0;
+    if (lt < 3.4) { hEyes = 'sad'; hMouth = 'flat'; hLookX = .15; hLookY = .5; }
+    else if (lt < 6.5) { hEyes = 'wide'; hMouth = 'O'; hLookX = .75; hLookY = -.25; hBlush = .18; }
+    else if (lt < 9.4) { hEyes = 'happy'; hMouth = 'smile'; hBlush = .32; hLookY = -.1; hEmo = 'happy'; }
+    else if (lt < 12.4) { hEyes = 'wide'; hMouth = 'O'; hBlush = .38; hLookY = -.15; hEmo = 'happy'; }
+    else if (lt < 15.4) { hEyes = 'teary'; hMouth = 'smile'; hBlush = .42; hSq = .1; hEmo = 'happy'; }
+    else if (lt < 20.4) { hEyes = 'happy'; hMouth = 'grin'; hBlush = .34; hLookY = -.1; hEmo = 'happy'; }
+    else { hEyes = 'teary'; hMouth = 'smile'; hBlush = .28; hLookX = .55; hLookY = -.5; hEmo = 'happy'; }
+    const hPose = { view: 'q', flip: false, walk: hwalk, dy: .01 };
+    if (lt > 6.5) { hPose.aR = aR; hPose.aL = -1.24 + .10 * Math.sin(t * 1.3); }
+
+    him(hx, G, UX, t, {
+      light: 'night', emo: hEmo,
+      pose: hPose,
+      face: { eyes: hEyes, mouth: hMouth, lookX: hLookX, lookY: hLookY, blush: hBlush, squint: hSq },
+    });
+
+    // ---------------- 她 ----------------
+    const backK = ease(seg(lt, 19.0, 20.1));      // 后退一步
+    const herX = HER_X + 22 * backK;
+    const herEdge = herX - 5 * UX;
+
+    if (herBody) {
+      const laugh = clamp(seg(lt, 7.0, 7.4)) * (1 - clamp(seg(lt, 8.4, 8.9)));
+      const talk = .5 + .5 * Math.sin(t * 7.6);
+      let eEyes = 'shine', eMouth = 'grin', eLookX = -.55, eLookY = -.05, eBlush = .5, eEmo = 'happy', eSq = 0;
+      if (lt < 5.4) { eEyes = 'shine'; eMouth = 'smile'; eLookY = .3; eBlush = .35; }
+      else if (lt < 7.0) { eEyes = 'shine'; eMouth = 'grin'; eBlush = .5; }
+      else if (lt < 9.2) { eEyes = laugh > .4 ? 'closed' : 'shine'; eMouth = laugh > .4 ? 'laugh' : 'grin'; eBlush = .6; }
+      else if (lt < 12.4) { eEyes = 'shine'; eMouth = 'grin'; eBlush = .55; eSq = .1; }
+      else if (lt < 16.6) { eEyes = 'closed'; eMouth = 'smile'; eBlush = .62; eSq = .15; }   // 手贴上脸：闭眼
+      else if (lt < 19.2) { eEyes = talk > .55 ? 'closed' : 'happy'; eMouth = talk > .55 ? 'open' : 'smile'; eBlush = .55; }  // 说梦话
+      else { eEyes = 'closed'; eMouth = 'grin'; eBlush = .55; eLookY = -.1; }
+      if (lt > 20.2) { eEyes = 'closed'; eMouth = 'smile'; eBlush = .4; }
+
+      const lean = ease(seg(lt, 13.2, 15.0)) * (1 - ease(seg(lt, 16.0, 17.0)));  // 她往他手心偏
+      her(herX, G, UX, t, {
+        light: 'night', emo: eEmo,
         pose: {
-          view: 'q', flip: false, noLegs: standK < .9, walk: standK > .6 ? bpOf(t) * .85 : 0,
-          dy: .02,
+          view: 'q', flip: true, aL: -1.30 - .1 * Math.sin(t * 1.1), aR: -1.36,
+          dy: -.015 - .02 * laugh - .01 * lean,
+          rot: -.03 * lean - .02 * (1 - lean) * backK,
         },
-        face: { lookX: .4, lookY: -.1, mouth: 'smile', eyes: 'wide', blush: .2 },
+        face: { eyes: eEyes, mouth: eMouth, lookX: eLookX, lookY: eLookY, blush: eBlush, squint: eSq },
       });
-      if (standK < .9) hangLegs(wx, 938 - 2.1 * 32, 32, t, { col: '#2A3446', dk: '#1E2838', swing: .1 });
-    }
-
-    // ---------- B：两个人靠近 ----------
-    if (lt >= 3.0 && lt < 9.2) {
-      const near = clamp(seg(lt, 3.4, 5.2));
-      const laugh = clamp(seg(lt, 6.0, 6.5)) * (1 - clamp(seg(lt, 7.4, 7.9)));
-      him(himX + 14 * near, 980, 36, t, {
-        light: 'night', emo: 'love',
-        pose: { view: 'q', flip: false, aL: 1.1 + .2 * near },
-        face: { lookX: .6, mouth: 'grin', eyes: 'happy', blush: .4 },
-      });
-      her(herX - 18 * near, 980, 36, t, {
-        light: 'night', emo: 'love',
-        pose: { view: 'q', flip: true, dy: -.02 * near - .05 * laugh, rot: -.02 * near },
-        face: { lookX: -.5, mouth: laugh > .4 ? 'laugh' : 'grin', eyes: laugh > .4 ? 'closed' : 'shine', blush: .55 },
-      });
-      // 牵着的手
-      if (near > .5) {
-        const hx2 = lerp(himX + 4.4 * 36, herX - 5 * 36, .5), hy2 = 980 - 4.0 * 36 + 12;
-        paint(ellPts(hx2, hy2, 15, 12, 12), { wash: '#E8B79A', fill: '#C08E74', fillOp: 50, tex: .3, ink: PAL.ink, sw: 1.2 });
-        paint(ellPts(hx2 + 26, hy2 + 2, 13, 11, 12), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 50, tex: .3, ink: PAL.ink, sw: 1.2 });
-      }
-      // 灯下的金色雨丝
-      for (let i = 0; i < 12; i++) {
-        const x = 1300 + hash(i * 5.1) * 260;
-        const y = 380 + ((t * 800 + hash(i * 7.9) * 600) % 600);
-        pen([[x, y], [x - 6, y + 52]], 1.2, '#F3D19A', 'inkfine', .4);
+      // 她"聚成"的那一瞬用一团光接住，避免身体凭空出现
+      const born = clamp(1 - Math.abs(lt - 3.72) / .46);
+      if (born > 0) {
+        glow(HER_X, 830, 200 + 210 * born, '#FFEAC4', .55 * born);
+        flash(.28 * born, '#FFF2DC');
       }
     }
 
-    // ---------- C：她的近景 + 他的手 ----------
-    if (lt >= 9.2 && lt < 14.6) {
-      const u = 54, faceY = 980 - 6 * u;
-      const touch = clamp(seg(lt, 9.3, 10.0));
-      const close = clamp(seg(lt, 10.2, 11.2));
-      her(herX, 980, u, t, {
-        light: 'night', emo: 'love',
-        pose: { noLegs: true, noShadow: true, view: 'q', flip: true, dy: -.02 * close, rot: -.025 * close },
-        face: {
-          lookX: lerp(-.2, 0, close), lookY: .1 * (1 - close),
-          mouth: close > .5 ? 'smile' : 'grin',
-          eyes: close > .5 ? 'closed' : 'shine', blush: .55 + .2 * close, squint: .15,
-        },
-      });
-      // 他的手
-      if (touch > .02) {
-        const hxx = herX - 3.5 * u + .4 * u * touch, hyy = faceY + .8 * u;
-        paint(ribbon([[herX - 8 * u, hyy + 1.4 * u], [herX - 6 * u, hyy + .9 * u], [hxx - .8 * u, hyy + .2 * u]], 1.55 * u, 1.35 * u),
-              { wash: '#7E8AA6', tex: .35, ink: PAL.ink, sw: 1.5 });
-        paint(ellPts(hxx, hyy, .74 * u, .64 * u, 14), { wash: '#E8B79A', fill: '#C08E74', fillOp: 60, tex: .3, ink: PAL.ink, sw: 1.5 });
-      }
-      // 睫毛、发梢上的光
-      for (let i = 0; i < 4; i++) {
-        const x = herX + (2.6 + i * .5) * u, y = faceY - (1.4 - i * .2) * u;
-        blob(x, y, 3.4, 3.4, '#FFE9BE', 190, 8);
-      }
+    // ---------------- 他的手：贴脸 → 滑下来 → 扣在一起 ----------------
+    if (lt >= 12.4 && lt < 20.9) {
+      const tipX = HIP_X + ARM * Math.cos(aR);
+      const tipY = HIP_Y - ARM * Math.sin(aR);
+      const cheek = ease(seg(lt, 12.9, 13.8));
+      const hold = ease(seg(lt, 16.1, 17.0));
+      if (lt < 17.4) handOnCheek(tipX + UX * .20, tipY + UX * .02, UX, cheek * (1 - hold));
+      if (lt >= 16.65) handJoin(JOIN_X, JOIN_Y, UX, hold, herEdge);
     }
 
-    // ---------- D：牵着手，她说话 ----------
-    if (lt >= 14.6 && lt < 19.2) {
-      const talk = .5 + .5 * Math.sin(t * 7.2);
-      him(himX + 26, 980, 36, t, {
-        light: 'night', emo: 'relieved',
-        pose: { view: 'q', flip: false, aL: 1.35 },
-        face: { lookX: .6, mouth: 'smile', eyes: 'happy', blush: .35 },
-      });
-      her(herX - 30, 980, 36, t, {
-        light: 'night', emo: 'love',
-        pose: { view: 'q', flip: true, rot: -.03, dy: -.03 },
-        face: { lookX: -.6, mouth: talk > .5 ? 'grin' : 'smile', eyes: 'happy', blush: .55 },
-      });
-      paint(ellPts(lerp(himX + 26, herX - 30, .5), 980 - 4 * 36 + 12, 18, 14, 12),
-            { wash: '#E8B79A', fill: '#C08E74', fillOp: 50, tex: .3, ink: PAL.ink, sw: 1.2 });
-      // 两个人的影子被灯拉长、交叠
-      paint([[himX - 160, 980], [herX + 160, 980], [herX + 40, 1078], [himX - 300, 1070]], { wash: '#141C30', washOp: 70, tex: .5, ink: null });
+    // ---------------- 她化成上升的光点，然后不再画她 ----------------
+    if (lt >= 19.6) {
+      const k = clamp(seg(lt, 19.6, 23.2));
+      for (let i = 0; i < 78; i++) {
+        const sd = i * 3.1 + 11.3;
+        const bx = herX - 4.6 * UX + hash(sd) * 9.2 * UX;
+        const by = G - 7.9 * UX + hash(sd * 2.3) * 6.6 * UX;
+        // 从脚往头散：贴着地面的先散，越高的越晚
+        const th = (G - by) / (7.9 * UX);
+        const r0 = clamp((k - th * .58) * 2.6);
+        if (r0 <= 0) continue;
+        const rise = clamp(r0) * (150 + hash(sd * 5.7) * 300);
+        const px = bx + Math.sin(r0 * 3 + i) * 26 + r0 * 60 * (hash(sd * 2.9) - .5);
+        const py = by - rise;
+        paint(ellPts(px, py, 3.6 + hash(sd * 7.3) * 8, 3.4 + hash(sd * 8.1) * 7, 8, clamp(r0) * 2),
+              { wash: i % 3 ? '#FFE0A6' : '#FFEFCF', washOp: 225 * (1 - clamp(r0) * .4), tex: .25, ink: null });
+      }
+      // 她消失的那一瞬：一团亮光盖住"停止画她"这一帧
+      const burst = clamp(1 - Math.abs(lt - 21.5) / .75);
+      if (burst > 0) {
+        glow(herX, 800 - 60 * clamp((lt - 21.5) / .6), 300 + 260 * burst, '#FFF3DC', .55 * burst);
+        glow(herX, 830, 170 + 140 * burst, '#FFFFFF', .30 * burst);
+      }
+      glow(herX, 760 - 180 * clamp(seg(lt, 19.6, 23.2)), 400, '#FFDFAC', .20 * clamp(seg(lt, 19.6, 22.4)));
     }
 
-    // ---------- E：她化成金色的光点 ----------
-    if (lt >= 19.0) {
-      const k = clamp((lt - 19.0) / 3.6);
-      him(himX + 26, 980, 36, t, {
-        light: 'night', emo: 'sad',
-        pose: { view: 'q', flip: false, aL: lerp(1.35, .55, k), rot: -.02 * k },
-        face: { lookX: .5, lookY: .1, mouth: 'frown', eyes: 'sad', lid: .2, gloom: .3 * k },
-      });
-      her(herX - 30, 980, 36, t, {
-        light: 'night', emo: 'love',
-        pose: { view: 'q', flip: true, rot: -.03, dy: -.03 },
-        face: { lookX: -.6, mouth: 'smile', eyes: 'closed', blush: .5 },
-      });
-      // 用光点吃掉她：从脚往上
-      for (let i = 0; i < 70; i++) {
-        const bx = herX - 30 + (hash(i * 3.3) - .5) * 9 * 36;
-        const by = 980 - hash(i * 6.7) * 8 * 36;
-        const rise = clamp((k - (980 - by) / (8 * 36) * .55) * 1.8);
-        if (rise <= 0) continue;
-        const px = bx + Math.sin(rise * 3 + i) * 26 + rise * 40 * (hash(i * 2.1) - .5);
-        const py = by - rise * (180 + hash(i * 5.5) * 260);
-        paint(ellPts(px, py, 4 + hash(i) * 9, 4 + hash(i) * 8, 8, rise * 2),
-              { wash: i % 3 ? '#FFE0A6' : '#FFEFCF', fillOp: 210 * (1 - rise * .35), tex: .25, ink: null });
-      }
-      // 光点上升把画面提亮
-      glow(herX - 30, 700 - 260 * k, 420, '#FFDFAC', .22 * k);
-      paint(rectPts(-200, -200, W + 400, H + 400), { fill: '#FFEFD2', fillOp: 30 * k * k * k, bleed: .98, tex: .5, ink: null });
+    // 光从地面上漫起来，把整个画面推向晨白
+    if (warmK > 0) glow(1300, 1060, 900, '#FFE9C4', .16 * warmK * warmK);
+    if (lt > 21.0) {
+      const e = clamp(seg(lt, 21.0, 23.49));
+      paint(rectPts(-300, -300, W + 600, H + 600),
+            { fill: '#FFEFD8', fillOp: 8 + 30 * e * e, bleed: .98, tex: .5, ink: null });
+      glow(1300, 900, 1000, '#FFFFF4', .10 + .20 * e);
     }
+    if (veilK > 0) flash(.42 * veilK * veilK, '#FFF6E8');
 
     camEnd();
   }]]);

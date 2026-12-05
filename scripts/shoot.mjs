@@ -105,7 +105,13 @@ async function openPage() {
   }
   pg.on('pageerror', e => console.log('[page error]', String(e.message).split('\n')[0].slice(0, 160)));
   pg.on('error', e => console.log('[page crash]', String(e.message).split('\n')[0].slice(0, 160)));
-  pg.on('console', m => { const ty = m.type(); if (ty === 'error' || ty === 'warning') console.log('[console:' + ty + ']', m.text().slice(0, 220)); });
+  // Page-side diagnostics we deliberately log with a leading '[' (e.g. core.js's
+  // `[plate] <key> <ms>` / `[plate] could not bake ...`) are forwarded too, so a CI
+  // log tells whether the static plates really baked and how long each one took.
+  pg.on('console', m => {
+    const ty = m.type(), tx = m.text();
+    if (ty === 'error' || ty === 'warning' || (ty === 'log' && tx.startsWith('['))) console.log('[console:' + ty + ']', tx.slice(0, 220));
+  });
   const extra = args.noplate ? '&noplate' : (args.glonly ? '&glonly' : '');
   await pg.goto(pathToFileURL(resolve('studio.html')).href + '?render&res=' + RES + extra, { waitUntil: 'domcontentloaded', timeout: 90000 });
   await pg.waitForFunction('window.ready === true', { timeout: 120000 });
