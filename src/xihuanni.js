@@ -361,11 +361,11 @@ function rainSplash(t, mode) {
 // 窗玻璃上的雨（S1）：珠子 + 往下滑的痕
 function glassRain(t, x0, y0, x1, y1) {
   const w = x1 - x0, h = y1 - y0;
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 54; i++) {
     const x = x0 + hash(i * 3.1) * w, y = y0 + hash(i * 7.7) * h;
-    const r = 1.6 + hash(i * 1.9) * 4.2;
-    paint(ellPts(x, y, r, r * 1.15, 10), { fill: '#C6D9E8', fillOp: 90, bleed: .3, tex: .15, ink: null });
-    paint(ellPts(x - r * .3, y - r * .35, r * .34, r * .3, 6), { fill: '#FFFFFF', fillOp: 130, bleed: .3, tex: .1, ink: null });
+    const r = 1.1 + hash(i * 1.9) * 2.6;
+    paint(ellPts(x, y, r * .9, r * 1.2, 8), { fill: '#9FBBD6', fillOp: 70, bleed: .25, tex: .1, ink: null });
+    paint(ellPts(x - r * .3, y - r * .35, r * .3, r * .26, 6), { fill: '#FFFFFF', fillOp: 120, bleed: .25, tex: .1, ink: null });
   }
   for (let i = 0; i < 9; i++) {
     const sx = x0 + 30 + hash(i * 5.3) * (w - 60);
@@ -529,29 +529,26 @@ function himHand(u, sw, skin = '#E8B79A', dk = '#C08E74') {
 }
 
 function himClothes(u, sw, o, gold) {
-  const coat = gold ? '#C08E60' : '#2E3A52';
-  const coatDk = gold ? '#946A46' : '#202A3E';
-  const skin = gold ? '#F0C49E' : '#E0B092';
-  // 衬衫领口
-  paint([[-1.8 * u, -7.95 * u], [0, -5.7 * u], [1.8 * u, -7.95 * u], [1.2 * u, -8.3 * u], [0, -6.6 * u], [-1.2 * u, -8.3 * u]],
-        { wash: gold ? '#FFF3DE' : '#D9CEBE', tex: .3, ink: PAL.ink, sw: sw * .6 });
-  // 外套翻领
-  paint([[-3.6 * u, -8.1 * u], [-1.2 * u, -7.3 * u], [-1.6 * u, -5.4 * u], [-4.1 * u, -6.6 * u]], { wash: coatDk, fill: coatDk, fillOp: 90, tex: .35, ink: PAL.ink, sw: sw * .7 });
-  paint([[3.6 * u, -8.1 * u], [1.2 * u, -7.3 * u], [1.6 * u, -5.4 * u], [4.1 * u, -6.6 * u]], { wash: coatDk, fill: coatDk, fillOp: 90, tex: .35, ink: PAL.ink, sw: sw * .7 });
-  // 扣子
-  for (let i = 0; i < 2; i++) paint(ellPts(0, (-5.4 - i * 1.1) * u, .16 * u, .16 * u, 8), { wash: gold ? '#8A6444' : '#C9A06E', tex: .2, ink: null });
-  // 围巾
-  const scarf = gold ? '#F6D9C0' : '#A8434E';
-  paint([[-3.4 * u, -7.5 * u], [-1.4 * u, -7.9 * u], [0, -7.3 * u], [1.5 * u, -7.8 * u], [3.2 * u, -7.4 * u], [3.5 * u, -6.6 * u],
-         [1.2 * u, -6.8 * u], [-.8 * u, -6.3 * u], [-2.8 * u, -6.7 * u], [-3.7 * u, -6.7 * u]],
-        { wash: scarf, fill: mixCol(scarf, '#5A1E24', .3), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .7 });
-  paint([[-1.3 * u, -6.7 * u], [-.5 * u, -6.6 * u], [-1.0 * u, -3.6 * u], [-2.0 * u, -3.8 * u]],
-        { wash: scarf, fill: mixCol(scarf, '#5A1E24', .3), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .6 });
-  // 外套下摆
-  pen([[-4.7 * u, -3.0 * u], [-2 * u, -2.9 * u], [0, -3.05 * u], [2.6 * u, -2.9 * u], [4.7 * u, -3.0 * u]], sw * .6, coatDk, 'ink', .4);
-  // 肩上的水光（雨夜）
-  if (!gold) pen([[-4.4 * u, -7.5 * u], [-3.2 * u, -7.9 * u], [-1.6 * u, -8.0 * u]], sw * .7, '#9FB4C8', 'inkfine', .3);
-  if (o && o.collar) paint([[0, -7.6 * u], [1.6 * u, -7.2 * u], [0.4 * u, -6.4 * u]], { wash: skin, tex: .2, ink: null });
+  // 同样只在 -4.6u 以下做文章：外套下摆 + 两侧翻领 + 左肩围巾尾
+  const coat = gold ? '#B98A5C' : '#2E3A52';
+  const coatDk = gold ? '#8A6040' : '#1E2838';
+  const scarf = gold ? '#E8C9A8' : '#A8434E';
+  const scarfDk = mixCol(scarf, '#3A1218', .4);
+  // 外套下摆（腿上方的一条深色）
+  paint([[-4.7 * u, -3.3 * u], [-2.4 * u, -3.15 * u], [0, -3.3 * u], [2.6 * u, -3.15 * u], [4.7 * u, -3.3 * u], [4.6 * u, -2.3 * u], [0, -2.25 * u], [-4.6 * u, -2.3 * u]],
+    { wash: coatDk, fill: coat, fillOp: 70, tex: .4, ink: PAL.ink, sw: sw * .65 });
+  // 两侧翻领（肩到胸口，避开中间的嘴/下巴）
+  for (const sx of [-1, 1]) {
+    paint([[sx * 3.2 * u, -4.45 * u], [sx * 4.85 * u, -4.3 * u], [sx * 4.7 * u, -3.25 * u], [sx * 3.5 * u, -3.5 * u]],
+      { wash: coat, fill: coatDk, fillOp: 80, tex: .35, ink: PAL.ink, sw: sw * .6 });
+  }
+  // 左肩围巾：一段领口 + 一条垂下的尾巴（都在左侧，压不到 x≈1.7u 的嘴）
+  paint([[-4.9 * u, -4.6 * u], [-3.4 * u, -4.95 * u], [-2.3 * u, -4.55 * u], [-2.7 * u, -4.0 * u], [-4.0 * u, -4.15 * u], [-4.9 * u, -4.05 * u]],
+    { wash: scarf, fill: scarfDk, fillOp: 70, tex: .4, ink: PAL.ink, sw: sw * .6 });
+  paint([[-3.9 * u, -4.3 * u], [-2.6 * u, -4.35 * u], [-2.2 * u, -2.9 * u], [-3.1 * u, -2.75 * u], [-3.7 * u, -3.4 * u]],
+    { wash: scarf, fill: scarfDk, fillOp: 60, tex: .4, ink: PAL.ink, sw: sw * .55 });
+  // 外套口袋线 / 水渍光（雨夜）
+  if (!gold) pen([[-4.2 * u, -3.9 * u], [-3.6 * u, -3.55 * u], [-4.1 * u, -3.2 * u]], sw * .55, '#8FA6BE', 'inkfine', .4);
 }
 
 function him(x, y, u, t, o = {}) {
@@ -574,34 +571,38 @@ function herHand(u, sw, skin = '#F6CBA8', dk = '#CE9078') {
 }
 
 function herClothes(u, sw, o, gold) {
-  const dress = o.dress || (gold ? '#E8798C' : '#D9A6A0');
-  const dressDk = mixCol(dress, '#5A2A34', .35);
-  // 裙摆
+  // 只画在“脖子以下”：clawd 的嘴在 -4.3u、眼在 -6u，任何盖过 -4.9u 的布料都会挡住脸。
+  const dress = o.dress || (gold ? '#E4879A' : '#C99A9A');
+  const dressDk = mixCol(dress, '#4A1F2A', .4);
+  const dressLt = mixCol(dress, '#FFFFFF', .32);
+  const hair = gold ? '#5C3A32' : '#382A2E';
+  const hairLt = mixCol(hair, '#FFFFFF', .25);
   const sit = !!o.sit;
-  if (sit) {
-    paint([[-2.2 * u, -7.4 * u], [2.2 * u, -7.4 * u], [5.6 * u, -1.9 * u], [3.4 * u, -1.2 * u], [1.2 * u, -1.7 * u], [-.4 * u, -1.1 * u], [-3.2 * u, -1.6 * u], [-5.6 * u, -1.9 * u]],
-          { wash: dress, fill: mixCol(dress, '#FFFFFF', .18), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .7 });
-  } else {
-    paint([[-2.3 * u, -7.3 * u], [2.3 * u, -7.3 * u], [4.9 * u, -1.6 * u], [2.6 * u, -1.2 * u], [0, -1.7 * u], [-2.8 * u, -1.2 * u], [-4.9 * u, -1.6 * u]],
-          { wash: dress, fill: mixCol(dress, '#FFFFFF', .18), fillOp: 60, tex: .35, ink: PAL.ink, sw: sw * .7 });
-  }
+  // 裙摆后片（坐着时垫在身后，先画）
+  if (sit) paint([[-4.3 * u, -3.0 * u], [-1.4 * u, -2.5 * u], [1.8 * u, -2.6 * u], [4.5 * u, -2.9 * u], [3.5 * u, -1.55 * u], [0, -1.2 * u], [-3.5 * u, -1.55 * u]],
+    { wash: dressDk, tex: .45, ink: PAL.ink, sw: sw * .6 });
+  const hem = sit ? -1.25 : -1.35;
+  // 裙子（从胸口下沿 -3.75u 展开）
+  paint([[-3.0 * u, -3.75 * u], [3.0 * u, -3.75 * u], [5.0 * u, hem * u], [2.4 * u, (hem + .18) * u], [0, (hem - .15) * u], [-2.4 * u, (hem + .18) * u], [-5.0 * u, hem * u]],
+    { wash: dress, fill: dressLt, fillOp: 50, tex: .42, ink: PAL.ink, sw: sw * .75 });
+  // 白色小圆领（只放两侧，避开正中的嘴）
+  for (const sx of [-1, 1]) paint([[sx * 2.6 * u, -4.35 * u], [sx * 4.5 * u, -4.6 * u], [sx * 4.3 * u, -3.75 * u], [sx * 2.9 * u, -3.85 * u]],
+    { wash: '#FBEAD8', tex: .2, ink: PAL.ink, sw: sw * .5 });
   // 腰带
-  pen([[-2.5 * u, -4.6 * u], [0, -4.4 * u], [2.5 * u, -4.6 * u]], sw * .8, dressDk, 'ink', .3);
-  // 方领
-  paint([[-2.2 * u, -7.4 * u], [0, -6.4 * u], [2.2 * u, -7.4 * u], [1.4 * u, -7.9 * u], [0, -7.1 * u], [-1.4 * u, -7.9 * u]],
-        { wash: '#FBEAD8', tex: .2, ink: PAL.ink, sw: sw * .6 });
-  // 长发：两侧
-  const hair = gold ? '#5A3A34' : '#3A2C30';
-  paint(ribbon([[-4.4 * u, -8.1 * u], [-5.0 * u, -6.4 * u], [-4.8 * u, -4.2 * u], [-4.2 * u, -2.6 * u]], 1.4 * u, .9 * u), { wash: hair, tex: .4, ink: PAL.ink, sw: sw * .7 });
-  paint(ribbon([[4.4 * u, -8.1 * u], [5.0 * u, -6.4 * u], [4.8 * u, -4.2 * u], [4.2 * u, -2.6 * u]], 1.4 * u, .9 * u), { wash: hair, tex: .4, ink: PAL.ink, sw: sw * .7 });
-  // 头顶发
-  paint([[-4.6 * u, -8.2 * u], [-2.4 * u, -8.7 * u], [0, -8.8 * u], [2.4 * u, -8.7 * u], [4.6 * u, -8.2 * u], [3.8 * u, -7.6 * u], [0, -7.9 * u], [-3.8 * u, -7.6 * u]],
-        { wash: hair, tex: .4, ink: PAL.ink, sw: sw * .7 });
-  // 蝴蝶结
-  const bx = o.bowX ?? -3.4, by = o.bowY ?? -8.8;
-  paint([[bx * u, by * u], [(bx - .9) * u, (by - .5) * u], [(bx - .9) * u, (by + .45) * u]], { wash: XC.roseLt, tex: .3, ink: PAL.ink, sw: sw * .6 });
-  paint([[bx * u, by * u], [(bx + .9) * u, (by - .5) * u], [(bx + .9) * u, (by + .45) * u]], { wash: XC.roseLt, tex: .3, ink: PAL.ink, sw: sw * .6 });
-  paint(ellPts(bx * u, by * u, .2 * u, .2 * u, 8), { wash: XC.rose, tex: .2, ink: PAL.ink, sw: sw * .5 });
+  pen([[-4.3 * u, -3.6 * u], [-2 * u, -3.5 * u], [0, -3.55 * u], [2.2 * u, -3.5 * u], [4.3 * u, -3.6 * u]], sw * .65, dressDk, 'ink', .25);
+  // 裙褶
+  pen([[-2.1 * u, -3.3 * u], [-2.5 * u, -1.6 * u]], sw * .5, dressDk, 'inkfine', .2);
+  pen([[0, -3.3 * u], [.1 * u, -1.5 * u]], sw * .5, dressDk, 'inkfine', .2);
+  pen([[2.1 * u, -3.3 * u], [2.5 * u, -1.6 * u]], sw * .5, dressDk, 'inkfine', .2);
+  // 两侧长发：贴在身体轮廓外侧（|x|>4.6u），不压眼睛
+  for (const sx of [-1, 1]) {
+    const pts = [[sx * 4.7 * u, -7.4 * u], [sx * 5.5 * u, -6.1 * u], [sx * 5.35 * u, -4.4 * u], [sx * 4.9 * u, -2.7 * u], [sx * 4.5 * u, -3.4 * u], [sx * 4.85 * u, -5.3 * u], [sx * 4.9 * u, -6.8 * u]];
+    paint(pts, { wash: hair, fill: hairLt, fillOp: 35, tex: .45, ink: PAL.ink, sw: sw * .65 });
+  }
+  // 额前发（只到 -7.35u，眼睛上沿 -7u 留 0.35u）
+  paint([[-4.95 * u, -7.9 * u], [-3.2 * u, -8.5 * u], [-.6 * u, -8.6 * u], [1.6 * u, -8.45 * u], [4.1 * u, -8.05 * u], [4.8 * u, -7.5 * u],
+         [2.6 * u, -7.55 * u], [.4 * u, -7.4 * u], [-1.8 * u, -7.55 * u], [-3.9 * u, -7.5 * u]],
+    { wash: hair, fill: hairLt, fillOp: 45, tex: .4, ink: PAL.ink, sw: sw * .65 });
 }
 
 function her(x, y, u, t, o = {}) {
@@ -610,7 +611,7 @@ function her(x, y, u, t, o = {}) {
   const emo = o.emo || 'happy';
   const base = Object.assign({
     col, dk: gold ? '#C98F72' : '#B78C84', lt: gold ? '#FDE4CE' : '#F2D6C8',
-    tintK: 0, boilKey: o.key || 'her', view: 'q'
+    tintK: 0, boilKey: o.key || 'her', view: 'q', hat: o.hat ?? 'bow'
   }, feel(emo, t, o.face || {}));
   return clawd(x, y, u, Object.assign(base, {
     draw: (uu, sw) => herClothes(uu, sw, o, gold),
@@ -646,9 +647,13 @@ function roomBody() {
   paint(rectPts(548, 128, 712, 700), { wash: '#0E1729', tex: .3, ink: PAL.ink, sw: 2 });
   paint(rectPts(566, 146, 676, 664), { wash: '#101B31', tex: .3, ink: null });
   // 窗外：虚化的街灯与店铺（bokeh）
-  const bok = [[700, 300, 96, '#E8A55E'], [820, 420, 56, '#C9744E'], [1010, 260, 70, '#7FA8C8'], [1090, 470, 44, '#F0C27A'],
-               [900, 560, 84, '#B8607A'], [640, 520, 48, '#6E8CB0'], [1150, 350, 38, '#FFD9A0'], [820, 620, 66, '#3E5E80']];
-  for (const [x, y, r, c] of bok) blob(x, y, r, r * .82, c, 60, 22, .3);
+  const bok = [[700, 300, 84, '#F2B26A'], [812, 420, 46, '#D08A5A'], [1010, 262, 58, '#9CC2DE'], [1088, 470, 38, '#FFD08A'],
+               [902, 566, 70, '#C9798E'], [642, 520, 40, '#8FA8C4'], [1146, 352, 32, '#FFE0A8'], [824, 626, 54, '#5A7EA2']];
+  for (const [x, y, r, c] of bok) {
+    paint(ellPts(x, y, r * 1.25, r * 1.05, 22), { fill: c, fillOp: 26, bleed: .7, tex: .15, ink: null });
+    paint(ellPts(x, y, r * .82, r * .68, 20), { fill: c, fillOp: 46, bleed: .55, tex: .15, ink: null });
+    paint(ellPts(x, y, r * .42, r * .34, 16), { fill: mixCol(c, '#FFFFFF', .35), fillOp: 70, bleed: .4, tex: .1, ink: null });
+  }
   // 雨夜的窗框
   paint(rectPts(548, 128, 712, 700), { ink: PAL.ink, sw: 2.2 });
   pen([[904, 136], [904, 812]], 7, '#1E2438', 'ink', .2);
