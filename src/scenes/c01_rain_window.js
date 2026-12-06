@@ -10,9 +10,12 @@
   const GX = 870, GY = 980, GU = 34;      // 他：世界 x / 脚 / 单位（站得比 c02 的小一点，因为要看见整个房间）
   const ARM = 1.14;                        // 贴玻璃那只手抬到的角度（1.57 = 竖直向上）
 
-  // 手贴到玻璃上的落点：qback + flip，只有近侧那条 L 臂抬起来（根部 4.7u，臂长 2.2u）
-  const handX = GX - ((4.7 + .55 * clamp((ARM - .7) / .9)) * GU + 2.2 * GU * Math.cos(ARM));
-  const handY = GY - (4.5 * GU + 2.2 * GU * Math.sin(ARM));
+  // 手贴到玻璃上的落点：qback + flip，只有近侧那条 L 臂抬起来（根部 4.7u，臂长 2.2u）。
+  // clawd 会把整只身体按 sq 压缩、按 dy 抬起来，所以算落点时要跟着乘 (1+sq*.6) / (1-sq)，
+  // sq/dy 取按玻璃那段的平均值（sad 的呼吸），否则掌印会比手低十几像素。
+  const PR_SQ = .085, PR_DY = -.15;
+  const handX = GX - ((4.7 + .55 * clamp((ARM - .7) / .9)) * GU + 2.2 * GU * Math.cos(ARM)) * (1 + PR_SQ * .6);
+  const handY = GY + PR_DY * GU - (4.5 * GU + 2.2 * GU * Math.sin(ARM)) * (1 - PR_SQ);
 
   // 门边靠着的粉伞：手柄 (1643,812) 正好是他站定后右手的位置（view q，右手根 5u + 臂 2.2u*cos(.2)），
   // 所以拿伞时只有 rot 在变，手柄一动不动，没有位移跳变。

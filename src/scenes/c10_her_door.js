@@ -1,92 +1,92 @@
-// S10  2:25.52–2:41.64  她家门口哭
+// S10  2:25.52–2:41.64  她家门口哭（16.12s / 387f）
 // 歌词：以往为了自我挣扎 / 从不知 她的痛苦
-// reads：雨夜，她家门口的台阶上坐着一个人 → 是她，抱着膝盖哭 → 泪水混着雨 →
-//        她把伞抱在怀里，像抱着一个人 → 拉远，整条街空的，只有她和那盏门灯。
+// 一个事件：她还坐在门口台阶上，抱着那把伞哭。镜头一路推到她的脸，再退回来——街是空的。
+// reads：① 雨夜，门口台阶上缩着一个人（是她） ② 推近：她抱着伞，膝盖缩在胸口
+//        ③ 近景：她抬手擦泪，泪混着雨 ④ 门灯的暖光只在门这一小块 ⑤ 拉远：整条街空的，只有她和那盏灯
 (() => {
   const T0 = 145.52;
   const DX = 180;              // 门中心
   const STEP = 958;            // 台阶面
   const hx = 196;              // 她坐的位置
+  const SIT = 990;             // 她的"脚"基准（屁股坐在台阶 958 的边沿上）
 
   shots([[T0, (t, lt, dur) => {
-    let cx = 205, cy = 800, z = 1.4;
-    if (lt < 3.2) { cx = 205; cy = 800; z = 1.4; }
-    else if (lt < 7.5) {
-      const k = ease((lt - 3.2) / 4.3);
-      cx = lerp(205, 200, k); cy = lerp(800, 790, k); z = lerp(1.4, 1.78, k);
-    } else if (lt < 11.8) {
-      cx = 200; cy = 772; z = 1.95;
-    } else {
-      const k = ease((lt - 11.8) / Math.max(.01, dur - 11.8));
-      cx = lerp(230, 260, k); cy = lerp(790, 810, k); z = lerp(1.45, 1.16, k);
-    }
+    // ---------- 相机：一个镜头，推近再退远，没有切点 ----------
+    const k1 = ease(seg(lt, 3.0, 8.6));      // 全景 → 中景
+    const k2 = ease(seg(lt, 8.6, 12.4));     // 中景 → 近景
+    const k3 = ease(seg(lt, 12.4, dur));     // 近景 → 拉远
+    const z = 1.15 + .70 * k1 + .55 * k2 - 1.28 * k3;
+    const u = 30 + 10 * k1 + 9 * k2 - 17 * k3;
+    const cx = 230 - 25 * k1 - 9 * k2 + 144 * k3;
+    const cy = 790 - 30 * k1 - 35 * k2 + 105 * k3;
     camBegin(cx, cy, z);
+    const closeK = clamp(k2 * (1 - k3));
+    const SX = x => W / 2 + (x - cx) * z, SY = y => H / 2 + (y - cy) * z;
 
     // ---------- 世界 ----------
     if (!plate('street:night', -140, -140, 2220, 1360, () => streetBody('night'))) streetBody('night');
     streetLights(t, 'night', { lampOn: true });
     doorDetail(t, 'night', { open: .35 });
 
-    // 台阶上的她（坐得很低，缩成一团）
+    // ---------- 她 ----------
     const rock = .03 * Math.sin(t * 1.6);
-    const close = lt >= 7.5 && lt < 11.8;
-    const u = close ? 52 : 34;
-    const bye = close ? 0 : 0;
-    const body = {
+    her(hx, SIT, u, t, {
       light: 'night', emo: 'cry',
       pose: {
-        view: 'q', flip: true, noLegs: true, noShadow: !close,
+        view: 'q', flip: true, noLegs: true, noShadow: false,
         dy: .12 + rock, rot: .05 + rock * .5,
-        aL: 1.9, aR: 1.75,
+        aL: 1.9, aR: 1.72,
       },
-      face: close ? {
-        lookX: -.1, lookY: .35, mouth: 'wail', eyes: 'cry', squint: .55, gloom: .6, blush: .25,
-      } : {
-        lookX: 0, lookY: .5, mouth: 'frown', eyes: 'cry', squint: .4, gloom: .6,
+      face: {
+        emote: null, lookX: -.12, lookY: .38,
+        mouth: 'wail', eyes: 'cry', squint: .5, gloom: .6,
       },
-    };
-    her(hx, STEP + 60, u, t, body);
-    if (!close) {
-      hangLegs(hx, STEP + 60 - 2.1 * 34, 34, t, { col: '#3A3446', dk: '#2A2634', swing: .1 });
-      // 缩起来的膝盖：亮一块
-      paint(ellPts(hx + 8, STEP + 8, 72, 44, 16), { wash: '#C98FA0', washOp: 60, tex: .5, ink: null });
-    }
+    });
+    hangLegs(hx, SIT - 2.1 * u, u, t, { col: '#3A3446', dk: '#2A2634', swing: .08 });
 
-    // 擦眼泪（近景）
-    if (close) {
-      const wipe = clamp(seg(lt, 8.4, 9.0)) * (1 - clamp(seg(lt, 10.2, 10.9)));
+    // 抱在怀里的伞（横在她膝上，像抱着一个人）——画在她之后
+    umbrellaClosed(t, hx - 74, SIT - 2.4 * u, 3.2 * u, 1.35, '#D98D9C');
+    paint(ellPts(hx - 14, SIT - 2.9 * u, 1.5 * u, .62 * u, 14, .5), { wash: '#D98D9C', washOp: 90, tex: .55, ink: null });
+
+    // ---------- 近景：抬手擦泪 ----------
+    if (closeK > .02) {
+      const wipe = clamp(seg(lt, 9.3, 10.0)) * (1 - clamp(seg(lt, 10.9, 11.6)));
       if (wipe > .02) {
-        const wx = hx - 1.6 * u + wipe * 40, wy = STEP + 60 - 6.4 * u + 30 * wipe;
-        paint(ribbon([[hx - 4.0 * u, STEP + 60 - 3.6 * u], [hx - 3.1 * u, STEP + 60 - 4.6 * u], [wx, wy]], .62 * u, .5 * u),
-              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.6 });
-        paint(ellPts(wx, wy, .58 * u, .5 * u, 14), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.6 });
+        const wx = hx - 1.55 * u + wipe * .35 * u, wy = SIT - 5.7 * u + .22 * u * wipe;
+        paint(ribbon([[hx - 4.1 * u, SIT - 3.5 * u], [hx - 3.2 * u, SIT - 4.7 * u], [wx, wy]], .64 * u, .52 * u),
+              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.5 });
+        paint(ellPts(wx, wy, .58 * u, .5 * u, 14),
+              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.5 });
       }
-      // 眼泪顺着脸
+      // 眼泪顺着脸往下淌
       for (let i = 0; i < 3; i++) {
-        const ph = (t * .5 + i * .33) % 1;
-        const tx = hx + .7 * u + i * .3 * u, ty = STEP + 60 - 6.6 * u + ph * 1.6 * u;
+        const ph = frac(t * .5 + i * .33);
+        const tx = hx - .85 * u - i * .26 * u, ty = SIT - 6.05 * u + ph * 1.6 * u;
         blob(tx, ty, 3.4, 4.6, '#CDE1F4', 170, 8, .3);
       }
-      // 门灯把她的侧脸照亮
-      glow(hx - 2.6 * u, STEP + 60 - 6.6 * u, 220, XC.lampHot, .2);
+      // 门灯把她的侧脸和肩照亮
+      glow(hx - 2.4 * u, SIT - 6.4 * u, 240, XC.lampHot, .22 * closeK);
     }
-
-    // 伞：一直抱在怀里（近景里是她怀里的粉色一团）
-    if (!close) {
-      umbrellaClosed(t, hx + 60, STEP + 46, 96, Math.PI + .5, '#D98D9C');
-    } else {
-      paint(ellPts(hx + .9 * u, STEP + 60 - 2.2 * u, 1.5 * u, .6 * u, 14, .5), { wash: '#D98D9C', tex: .5, ink: PAL.ink, sw: 1.4 });
-    }
-
-    // 雨 + 门口的风
-    rain(t, { n: lt > 3.2 ? 46 : 54, near: 14, sw: 1.1, len: 60, speed: 1080, wind: -.16, seed: 41 });
-    rainSplash(t, 'night');
-    // 门灯周围的金色雨丝
-    for (let i = 0; i < 10; i++) {
-      const x = DX - 60 + hash(i * 5.3) * 190;
-      const y = 600 + ((t * 700 + hash(i * 8.1) * 500) % 360);
-      pen([[x, y], [x - 8, y + 56]], 1.1, '#E8C08C', 'inkfine', .4);
-    }
+    // 她脚边台阶上的水
+    paint(ellPts(hx + 60, STEP + 6, 90, 12, 14), { wash: '#9DB4CC', washOp: 34, tex: .6, ink: null });
     camEnd();
+
+    // ---------- 雨 ----------
+    rain(t, { n: 48, sw: 1.1, len: 60, speed: 1080, wind: -.16, seed: 41, col: '#8FA3BE' });
+    rain(t, { n: 12, near: true, sw: 1.85, len: 100, speed: 1420, wind: -.18, seed: 9 });
+
+    // 门灯周围被照亮的那一小片雨丝（屏幕空间）
+    for (let i = 0; i < 10; i++) {
+      const x = SX(DX - 90 + hash(i * 5.3) * 260);
+      const y = SY(560) + ((t * 620 + hash(i * 8.1) * 420) % (SY(980) - SY(560)));
+      pen([[x, y], [x - 7, y + 48]], 1.1, '#E8C08C', 'inkfine', .4);
+    }
+
+    // ---------- 回忆里的雨：冷色压着，门灯那一块不压 ----------
+    const fade = clamp(seg(lt, 12.6, dur));
+    if (fade > .02) {
+      paint(rectPts(-140, -140, W + 280, H + 280), { fill: '#3B4A6B', fillOp: 40 * fade, bleed: .98, tex: .6, ink: null });
+      glow(SX(DX), SY(610), 420 * z, XC.lampHot, .16 * fade);
+    }
   }]]);
 })();

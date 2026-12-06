@@ -126,11 +126,11 @@ if (SPF > 0) {
   const jobSec = (n) => n * SPF + 95; // + one browser cold start per job (measured ~95 s)
   const totalSec = shards.reduce((t, s) => t + jobSec(s.frames), 0);
   const waves = Math.ceil(shards.length / PARALLEL);
-  const wallSec = heaviest * SPF + 95;
+  const wallSec = waves * jobSec(heaviest);
+  const floorSec = totalSec / PARALLEL;
   const h = (sec) => `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`;
   console.log(`\n@ ${SPF} s/frame, ${PARALLEL} jobs in parallel:`);
-  console.log(`  one job: ${jobSec(heaviest)} s (${h(jobSec(heaviest))}) — well under the 350 min job limit`);
-  console.log(`  every job twice: ${h(2 * (heaviest * SPF + 95))}`);
-  console.log(`  ${shards.length} jobs = ${waves} wave(s) → best case ~${h(wallSec)}`);
-  console.log(`  total GPU minutes: ${h(totalSec)}`);
+  console.log(`  one job: ${jobSec(heaviest)} s (${h(jobSec(heaviest))}) — the 350 min job limit allows ${Math.floor((330 * 60 - 95) / SPF)} frames`);
+  console.log(`  ${shards.length} jobs = ${waves} wave(s) × ${h(jobSec(heaviest))} → wall clock ≈ ${h(wallSec)} (floor ${h(floorSec)})`);
+  console.log(`  total runner time: ${h(totalSec)}`);
 }

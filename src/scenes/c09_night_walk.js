@@ -1,93 +1,105 @@
-// S9  2:07.74–2:25.52  夜里独行
+// S9  2:07.74–2:25.52  夜里独行（17.78s / 427f）
 // 歌词：每晚夜里自我独行 / 随处荡 多冰冷
-// reads：雨里一个人走 → 路过亮着灯的小卖铺，里面有一对人 → 停下来，低头 → 从背后看，
-//        他站在空长椅前，肩膀塌下去 → 又往前走，路灯闪。
+// 一个事件：他一个人走在雨里，路过还亮着的小卖铺——里面有一对人。他停住，肩膀塌下去，再往前走。
+// reads：① 侧面跟拍：他一个人走进雨里（手里拎着把没收起的伞） ② 小卖铺暖光里有一对人
+//        ③ 他停住（背对镜头），肩膀塌下来 ④ 他又往前走 ⑤ 路灯闪了一下，暗下去
 (() => {
   const T0 = 127.74;
 
   shots([[T0, (t, lt, dur) => {
-    // A 0–6.8 侧面跟拍 | B 6.8–11.5 背后 | C 11.5–end 背后继续走
+    // A 0–6.8 侧面跟拍 | B 6.8–12.6 背后停住 | C 12.6–end 背后继续走
     let cx = 980, cy = 690, z = 1.42;
     if (lt < 6.8) {
       const k = ease(lt / 6.8);
       cx = lerp(980, 1110, k); cy = 690; z = lerp(1.42, 1.34, k);
-    } else if (lt < 11.5) {
-      cx = 1160; cy = 700; z = 1.0;
+    } else if (lt < 12.6) {
+      cx = 1168; cy = 700; z = 1.06;
     } else {
-      const k = ease((lt - 11.5) / Math.max(.01, dur - 11.5));
-      cx = lerp(1160, 1195, k); cy = lerp(700, 660, k); z = lerp(1.0, 1.2, k);
+      const k = ease((lt - 12.6) / Math.max(.01, dur - 12.6));
+      cx = lerp(1168, 1200, k); cy = lerp(700, 672, k); z = lerp(1.06, 1.22, k);
     }
     camBegin(cx, cy, z);
 
     // ---------- 世界 ----------
     if (!plate('street:night', -140, -140, 2220, 1360, () => streetBody('night'))) streetBody('night');
-    streetLights(t, 'night', { lampOn: lt < 15.2 || Math.sin(t * 37) > -.4 });
+    const lampAlive = lt < 15.2 || (lt < 16.8 && Math.sin((lt - 15.2) * 14) > 0);
+    streetLights(t, 'night', { lampOn: lampAlive });
     bench(t, 'night');
     puddle(t, 1080, 1016, 260, 'night');
-    // 小卖铺里那对人（暖色剪影）
-    if (lt < 7.4) {
-      const fade = 1 - clamp(seg(lt, 6.2, 7.4));
-      paint(rectPts(800, 716, 260, 200), { fill: '#3A2A22', fillOp: 210, tex: .5, ink: null });
-      for (let i = 0; i < 2; i++) {
-        const px = 880 + i * 84, py = 890 - (i ? 18 : 0);
-        paint(rrPts(px - 20, py - 120, 40, 120, 14), { wash: '#1B1620', fillOp: 230, tex: .2, ink: null });
-        paint(ellPts(px, py - 136, 26, 26, 14), { wash: '#1B1620', tex: .2, ink: null });
-      }
-      glow(940, 810, 200, '#FFC27A', .18 * fade);
-    }
-    rain(t, { n: 54, near: 18, sw: 1.2, len: 64, speed: 1120, wind: -.11, seed: 31 });
-    rainSplash(t, 'night');
+    puddle(t, 1320, 1022, 220, 'night');
 
-    // ---------- A：侧面 ----------
+    // ---------- 小卖铺里那对人（暖光里的黑影） ----------
+    if (lt < 8.6) {
+      const sh = 1 - clamp(seg(lt, 7.0, 8.6));
+      paint(rectPts(806, 722, 252, 188), { wash: '#FFC27A', washOp: 70, fill: '#D89A5E', fillOp: 150, tex: .55, ink: null });
+      glow(930, 812, 230, '#FFC27A', .30 * sh);
+      for (let i = 0; i < 2; i++) {
+        const px = 878 + i * 92, py = 906 - (i ? 14 : 0);
+        paint(rrPts(px - 21, py - 122, 42, 122, 15), { wash: '#241C22', fillOp: 235, tex: .2, ink: null });
+        paint(ellPts(px, py - 138, 25, 26, 14), { wash: '#241C22', fillOp: 235, tex: .2, ink: null });
+      }
+    }
+    rain(t, { n: 54, sw: 1.2, len: 64, speed: 1120, wind: -.11, seed: 31, col: '#8FA3BE' });
+    rain(t, { n: 14, near: true, sw: 1.9, len: 104, speed: 1450, wind: -.13, seed: 12 });
+
+    // ---------- A：侧面跟拍 ----------
     if (lt < 6.8) {
-      const wx = lerp(860, 1140, ease(lt / 6.8));
-      const walkPhase = bpOf(t) * .9;
-      him(wx, 980, 38, t, {
+      const wx = lerp(860, 1150, ease(seg(lt, 0, 6.8)));
+      const wp = Math.abs(wx - 860) / (4 * 36);
+      // 伞拎在身侧、伞尖朝后上方（手柄在手里，rot 不能给 π，否则整把伞翻到画面外）
+      umbrellaClosed(t, wx + 52, 936, 112, .30, '#D98D9C');
+      him(wx, 980, 36, t, {
         light: 'night', emo: 'sad',
-        pose: { view: 'q', flip: false, walk: walkPhase, dy: .4 + .4 * Math.cos(walkPhase * Math.PI) },
-        face: { lookX: .1, lookY: .3, mouth: 'flat', eyes: 'sad', lid: .3, gloom: .4 },
+        pose: {
+          view: 'q', flip: false, walk: wp,
+          dy: .35 + -.30 * Math.abs(Math.sin(wp * Math.PI)),
+          rot: .01 * Math.sin(t * .7),
+        },
+        face: { emote: null, lookX: .12, lookY: .3, mouth: 'flat', eyes: 'sad', gloom: .4, squint: .1 },
       });
-      umbrellaClosed(t, wx + 40, 982, 120, Math.PI + .2, '#D98D9C');
-      // 肩膀上的雨点
+      // 他走过时肩膀被雨打湿的亮点
       for (let i = 0; i < 8; i++) {
         const sx = wx - 70 + hash(i * 4.1) * 140;
-        const sy = 980 - 8 * 38 + 20 + hash(i * 9.3) * 50;
+        const sy = 980 - 8 * 36 + 20 + hash(i * 9.3) * 50;
         if (hash(i + Math.floor(t * 12)) > .6) blob(sx, sy, 2.2, 2.6, '#DCE8F4', 120, 8);
       }
     }
 
     // ---------- B/C：背后 ----------
     if (lt >= 6.8) {
-      const stopK = clamp(seg(lt, 9.0, 9.8));
+      const stopK = clamp(seg(lt, 9.2, 10.0));
       const goK = clamp(seg(lt, 12.6, 13.4));
-      const walkOn = lt < 9.0 || lt > 12.6;
-      const x = lt > 12.6 ? lerp(1150, 1255, ease((lt - 12.6) / 4.6)) : 1150;
-      const u = lt > 12.6 ? lerp(54, 50, ease((lt - 12.6) / 4.6)) : 54;
-      const wp = bpOf(t) * .95;
+      const walkOn = lt < 9.2 || lt > 12.6;
+      const off = lt > 12.6 ? ease(seg(lt, 12.6, dur)) : 0;
+      const x = 1168 + 108 * off;
+      const u = 48 - 2 * off;
+      const wp = Math.abs(x - 1168) / (4 * 47);
       him(x, 980, u, t, {
-        light: 'night', emo: goK > .6 ? 'sad' : 'bored',
+        light: 'night', emo: 'sad',
         pose: {
-          view: 'back', walk: walkOn ? wp : 0,
-          dy: walkOn ? Math.abs(Math.sin(wp * Math.PI)) * .55 : .55 + .35 * stopK,
-          rot: .012 * Math.sin(t * .7),
+          view: 'back', flip: false,
+          walk: walkOn ? wp : 0,
+          dy: (walkOn ? -.30 * Math.abs(Math.sin(wp * Math.PI)) : 0) + .55 * stopK - .55 * goK,
+          rot: .012 * Math.sin(t * .7) + .03 * stopK - .03 * goK,
+          sq: .05 * stopK,
         },
-        face: null,
+        face: { emote: null },
       });
-      // 塌下去的肩膀：两笔
-      pen([[x - 3.8 * u, 980 - 7.7 * u + 10 * stopK], [x - 2.2 * u, 980 - 7.2 * u + 4 * stopK], [x, 980 - 7.4 * u]], 3.4, PAL.ink, 'ink', .5);
-      // 他脚边的水洼与涟漪
-      paint(ellPts(x, 1012, 150, 26, 16), { wash: '#17203A', washOp: 90, tex: .7, ink: null });
+      // 脚边的水洼与涟漪
+      paint(ellPts(x, 1014, 34, 9, 14), { wash: '#17203A', washOp: 90, tex: .7, ink: null });
       for (let i = 0; i < 4; i++) {
         const a = frac(t * .9 + i * .27);
-        paint(ellPts(x - 40 + i * 26, 1012, 10 + a * 44, 3 + a * 12, 12), { ink: null, border: 0, wash: '#8FA6BE', washOp: 26 * (1 - a), tex: .2 });
+        paint(ellPts(x - 40 + i * 26, 1014, 10 + a * 44, 3 + a * 12, 12),
+              { ink: null, border: 0, wash: '#8FA6BE', washOp: 26 * (1 - a), tex: .2 });
       }
     }
 
-    // 路灯最后闪一下
+    // 路灯最后闪两下，暗掉
     if (lt > 15.2) {
-      const f = Math.sin(t * 41) > 0 ? 1 : .2;
-      glow(1420, 300, 240 * f, XC.lampHot, .18 * f);
+      const f = lampAlive ? 1 : .18;
+      glow(1420, 300, 260 * f, XC.lampHot, .2 * f);
     }
     camEnd();
+    rainSplash(t, 'night');
   }]]);
 })();

@@ -34,7 +34,7 @@
     const walkA = 4.6 * walkK;
     const herX = lerp(560, HERX, walkK);
     const himX = herX + GAIT;
-    const walking = lt < 4.4;
+    const walking = lt < 3.42;
     // 她 3.6 转身面对他；14.5 又转回去面对家门（不再看他）
     const tr1 = clamp(seg(lt, 3.6, 4.15)) * Math.PI;
     const tr2 = clamp(seg(lt, 14.5, 15.0)) * Math.PI;
@@ -59,7 +59,7 @@
     const hx = lt < 9.1 ? himX : walkOffX;
 
     // ---------- 她 ----------
-    const herEmo = lt < 4.4 ? 'happy' : lt < 5.5 ? 'hopeful' : lt < 8.1 ? 'teary' : 'cry';
+    const herEmo = lt < 4.4 ? 'happy' : lt < 5.5 ? 'hopeful' : lt < 8.1 ? 'sad' : 'cry';
     her(herX, 980, 34, t, {
       light: 'gold',
       emo: herEmo,
@@ -68,15 +68,17 @@
         walk: walking ? walkA : null,
         dy: walking ? -Math.abs(Math.sin(walkA * Math.PI)) * .3 : 0,
         rot: -.02 * hug + .01 * Math.sin(t * TAU * .4),
-        aL: herEmo === 'cry' ? .85 + .12 * Math.sin(t * TAU * 3.1) : -.55,
+        aL: herEmo === 'cry'
+          ? lerp(.85 + .12 * Math.sin(t * TAU * 3.1), .9, ease(clamp(seg(lt, 13.3, 14.6))))
+          : -.55,
         aR: lerp(lerp(-.7, .2, ease(reach)), -.32, ease(away)),
       },
       face: {
         emote: null,
         lookX: lt < 4.4 ? .35 : (lt < 6 ? .5 : .1),
         lookY: lt < 4.4 ? .1 : (lt < 6 ? -.05 : .55 + .1 * hug),
-        mouth: lt < 4.4 ? 'smile' : lt < 5.5 ? 'wobble' : 'wail',
-        eyes: lt < 4.4 ? 'happy' : lt < 5.5 ? 'shine' : 'cry',
+        mouth: lt < 4.4 ? 'smile' : lt < 8.1 ? 'wobble' : 'wail',
+        eyes: lt < 4.4 ? 'happy' : lt < 5.5 ? 'shine' : lt < 8.1 ? 'teary' : 'cry',
         blush: lt < 4.4 ? .35 : 0,
         squint: lt > 8.1 ? .45 : 0,
       },
@@ -123,16 +125,21 @@
     }
 
     // ---------- 伞（画在两个人之后） ----------
+    const carryK = ease(clamp(seg(lt, 6.3, 7.4)));    // 她把它递出去
+    const dropK = ease(clamp(seg(lt, 8.1, 8.7)));     // 被他推开，掉在地上
+    const pickK = ease(clamp(seg(lt, 13.3, 14.6)));   // 她弯腰捡起来
+    const lx = kw => lerp(lerp(lerp(herX - 150, 400, carryK), 300, dropK), 280, pickK);
+    const ly = kw => lerp(lerp(lerp(878, 815, carryK), 948, dropK), 872, pickK);
+    const lr = kw => lerp(lerp(lerp(.50, .12, carryK), 1.75, dropK), -.05, pickK);
     if (opened < .02) {
-      const ux = lerp(lerp(herX - 128, 392, ease(offer)), 306, ease(pushed));
-      const uy = lerp(lerp(900, 818, ease(offer)), 884, ease(pushed));
-      const ur = lerp(lerp(.1, -.12, ease(offer)), -.72, ease(pushed));
-      umbrellaClosed(t, ux, uy, 140, ur, '#D98D9C');
-      paint(ellPts(ux - 4, uy - 6, 12, 11, 10), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1 });
+      const ux = lx(), uy = ly(), ur = lr();
+      umbrellaClosed(t, ux, uy, 132, ur, '#D98D9C');
+      if (lt > 6.2 && lt < 8.3) {
+        paint(ellPts(ux + 8, uy - 4, 12, 11, 10), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1 });
+      }
     } else {
-      const s = 200 * backOut(clamp(opened / .92));
-      umbrellaOpen(t, 286, 884, s, -.04 + .03 * Math.sin(t * .9), '#D98D9C', { drip: opened > .9 });
-      paint(ellPts(282, 872, 11, 10, 10), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1 });
+      const s = 200 * Math.max(.62, backOut(clamp(opened / .92)));
+      umbrellaOpen(t, 300, 806, s, -.04 + .03 * Math.sin(t * .9), '#D98D9C', { drip: opened > .9 });
     }
     camEnd();
 
@@ -140,15 +147,6 @@
     if (rainK > .01) {
       rain(t, { n: Math.round(48 * rainK), sw: 1.15, len: 46, speed: 1000, wind: -.16, seed: 21, col: '#7E97B8' });
       if (rainK > .5) rain(t, { n: Math.round(10 * (rainK - .5) * 2), near: true, sw: 1.9, len: 92, speed: 1420, wind: -.18, seed: 3 });
-      // 伞面上的水花
-      if (opened > .6) {
-        for (let i = 0; i < 5; i++) {
-          const k = frac(t * 1.5 + i * .37);
-          if (k > .5) continue;
-          pen(ellPts(300 + (hash(i * 3.1) - .5) * 300, 640, 6 + k * 12, (6 + k * 12) * .35, 10), .9,
-              mixCol('#B4C8DA', '#2B3A5C', .4), 'inkfine', .4);
-        }
-      }
     }
 
     // ---------- 冷色压下来（金色的街道还在，只是被雨和暗调透过去） ----------

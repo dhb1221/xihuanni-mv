@@ -8,11 +8,11 @@
   const T0 = 174.01;
   const G = 980;                     // 地面线
   const UX = 30;                     // 人物单位：一个镜头里不变，靠近靠摄影机推
-  const HIM_X = 1110, HER_X = 1435;  // 两张脸离得够近，他的手才够得到她的脸
-  const HIP_X = HIM_X + 4.9 * UX, HIP_Y = G - 4.5 * UX;   // 他的肩（手臂枢轴）≈ (1257, 845)
+  const HIM_X = 1135, HER_X = 1435;  // 两人相距 300（正好一个手臂 + 一个身体），他的手刚好够到她的脸
+  const HIP_X = HIM_X + 4.9 * UX, HIP_Y = G - 4.5 * UX;   // 他的肩（手臂枢轴）≈ (1282, 845)
   const ARM = 2.2 * UX;                                   // 手臂长 ≈ 66
   const A_CHEEK = -.30;              // 手臂角度：贴她脸颊
-  const A_JOIN = -.80;               // 手臂角度：落到她手边牵手
+  const A_JOIN = -1.00;              // 手臂角度：落到她手边牵手
   const JOIN_X = HIP_X + ARM * Math.cos(A_JOIN);
   const JOIN_Y = HIP_Y - ARM * Math.sin(A_JOIN);
 
@@ -32,6 +32,13 @@
   function handOnCheek(px, py, u, k) {
     if (k <= .06) return;
     const r = u * .80 * (.60 + .40 * k);
+    // 前臂：从她身体边缘伸过来，掌心才不会看着悬空
+    if (k > .30) {
+      paint(ribbon([[px - u * 2.30, py + u * .66], [px - u * 1.50, py + u * .40], [px - u * .55, py + u * .12]],
+                   u * .50, u * .42),
+            { wash: '#C1846F', washOp: 235 * clamp(k * 2), fill: '#AE6A52', fillOp: 70 * clamp(k * 2),
+              tex: .3, ink: '#4A2A22', sw: 1.4, br: 'ink', curv: .6 });
+    }
     paint(ellPts(px, py, r * .92, r, 12, .3 + k, -.2),
           { wash: '#C98F72', washOp: 235 * clamp(k * 2), fill: '#AE6A52', fillOp: 90 * clamp(k * 2),
             tex: .3, ink: '#4A2A22', sw: 1.7, br: 'ink', curv: .7 });
