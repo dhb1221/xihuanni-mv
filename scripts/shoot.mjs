@@ -33,6 +33,7 @@ const CHUNK = Math.max(1, Math.round(num(args.chunk, 1)));     // frames per pag
 const RETRIES = Math.max(0, Math.round(num(args.retries, 2)));  // extra attempts for one time point
 const MIN = num(args.min, 6000);                               // bytes; a real 960x540 frame is 30-80 kB
 const TIMEOUT = num(args.timeout, 300000);                     // ms per frame before the page is considered hung
+const PAGETIMEOUT = num(args.pagetimeout, 240000);              // ms to wait for window.ready; plate bakes can push a cold page well past 2 min
 const KEEP = !!args.keep;                                      // one page for the whole run (fast, leaks)
 const GUARD = Math.round(num(args.guard, 700));                 // MB of MemAvailable required before opening a page
 
@@ -91,6 +92,7 @@ async function launch() {
 }
 
 let page = null, pageN = 0, framesOnPage = 0;
+const PAGE_LOGS = [];                                    // last lines the page logged, shown if it never becomes ready
 async function openPage() {
   if (page) return page;                                  // reused until --chunk frames are done
   if (!browser) browser = await launch();
@@ -110,11 +112,20 @@ async function openPage() {
   // log tells whether the static plates really baked and how long each one took.
   pg.on('console', m => {
     const ty = m.type(), tx = m.text();
+    PAGE_LOGS.push(ty + ' ' + tx.slice(0, 160));
+    if (PAGE_LOGS.length > 60) PAGE_LOGS.shift();
     if (ty === 'error' || ty === 'warning' || (ty === 'log' && tx.startsWith('['))) console.log('[console:' + ty + ']', tx.slice(0, 220));
   });
   const extra = args.noplate ? '&noplate' : (args.glonly ? '&glonly' : '');
   await pg.goto(pathToFileURL(resolve('studio.html')).href + '?render&res=' + RES + extra, { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await pg.waitForFunction('window.ready === true', { timeout: 120000 });
+  try {
+    await pg.waitForFunction('window.ready === true', { timeout: PAGETIMEOUT, polling: 1000 });
+  } catch (e) {
+    // The page never said ready. Say WHY: which setup stage it died in, and what the page itself logged.
+    const diag = await pageDiag(pg);
+    console.log('[page diag] ready wait gave up after ' + PAGETIMEOUT / 1000 + ' s: ' + JSON.stringify(diag));
+    throw e;
+  }
   await pg.evaluate(() => Promise.race([document.fonts && document.fonts.ready, new Promise(r => setTimeout(r, 3000))])).catch(() => {});
   page = pg; framesOnPage = 0; pageN++;
   console.log(`[page] #${pageN} ready in ${((Date.now() - t0) / 1000).toFixed(1)} s  res=${RES}  avail=${availMB()} MB`);
@@ -128,6 +139,26 @@ async function dropPage() {
     try { await browser.close(); } catch { /* already gone */ }
     browser = null;
   }
+}
+
+// ---------- why did a page never become ready? ----------
+async function pageDiag(pg) {
+  const d = { logs: PAGE_LOGS.slice(-15) };
+  try {
+    const r = await Promise.race([
+      pg.evaluate(() => ({
+        readyState: document.readyState,
+        ready: window.ready,
+        renderAt: typeof window.renderAt,
+        plateLog: !!window.__plateLog,
+        flagged: Object.keys(window).filter(k => /^(boot|err|fail|stage|setup|plate|scene)/i.test(k)).slice(0, 12),
+        body: ((document.body && document.body.innerText) || '').slice(0, 120),
+      })),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('evaluate hung (page is blocked, not just slow)')), 15000)),
+    ]);
+    Object.assign(d, r);
+  } catch (e) { d.probeErr = String(e.message).slice(0, 140); }
+  return d;
 }
 
 // ---------- one frame ----------
