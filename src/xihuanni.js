@@ -523,6 +523,13 @@ function longShadow(x, y, u, blur = 1, col = '#8A5E3E') {
         { wash: col, washOp: 60, tex: .6, ink: null });
 }
 
+// 小圆点：用一条极短墨线代替 paint（paint 每笔约 250 ms，墨线约 0.4 ms）。
+// 金尘、水珠、亮点、扣子这类小元素一律用它，别用 paint(ellPts(...))。
+function dot(x, y, r, col, rot) {
+  const a = rot || 0, L = Math.max(.6, r * .55);
+  pen([[x - Math.cos(a) * L, y - Math.sin(a) * L], [x + Math.cos(a) * L, y + Math.sin(a) * L]], Math.max(1, r * 1.9), col, 'ink', 0);
+}
+
 // ---------- 角色 ----------
 function himHand(u, sw, skin = '#E8B79A', dk = '#C08E74') {
   paint(ellPts(0, 0, .6 * u, .55 * u, 12), { wash: skin, fill: dk, fillOp: 70, tex: .3, ink: PAL.ink, sw: sw * .7 });
