@@ -215,7 +215,8 @@ function centred(pts, draw) {
   plateTranslate(-cx, -cy);
   BRUSH_DIRTY = true;
 }
-function paint(pts, o = {}) { centred(pts, (P) => paintAt(P, o)); }
+let PAINT_N = 0, INK_N = 0;
+function paint(pts, o = {}) { PAINT_N++; centred(pts, (P) => paintAt(P, o)); }
 function paintAt(pts, o) {
   if (o.wash || o.fill || o.hatch) {
     if (o.wash) brush.wash(o.wash, o.washOp ?? 255); else brush.noWash();
@@ -232,6 +233,7 @@ function paintAt(pts, o) {
   }
 }
 function inkLine(pts, sw = 1, col = PAL.ink, br = 'ink', curv = .5) {
+  INK_N++;
   centred(pts, (P) => { brush.noFill(); brush.noWash(); brush.noHatch(); brush.set(br, col, sw); brush.spline(P, curv); });
 }
 
@@ -419,9 +421,11 @@ function draw() {
   LETTERS = []; CAM = LAST_CAM = null;
   push(); scale(RS); translate(-W / 2, -H / 2);
   BOILN = Math.floor(T * BOIL); CLAWD_N = 0; boilSeed('frame'); noiseSeed(77); BRUSH_DIRTY = false;
+  PAINT_N = 0; INK_N = 0;
   image(paperG, 0, 0);
   drawWorld(T);
   pop();
+  if (Math.floor(T * 24) % 12 === 0) console.log(`[cost] t=${T.toFixed(2)} paint=${PAINT_N} ink=${INK_N}`);
 }
 function composite(t) {
   const c = outX;

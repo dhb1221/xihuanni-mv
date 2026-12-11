@@ -32,6 +32,14 @@ on:
         description: "full only: frames per headless page (cold start ~94 s, keep it large)"
         type: string
         default: "240"
+      costs:
+        description: "full only: per-shot seconds/frame, e.g. 1:176,4:66,7:120 (empty = assume 66 for every shot)"
+        type: string
+        default: ""
+      budget:
+        description: "full only: render seconds per job for the shard planner (default 19000 ≈ 317 min)"
+        type: string
+        default: "19000"
 permissions:
   contents: read
 
@@ -75,8 +83,8 @@ jobs:
       - name: Plan frame shards
         id: plan
         run: |
-          node scripts/shards.mjs --max="${{ inputs.maxframes }}" | tee /tmp/plan.txt
-          node scripts/shards.mjs --max="${{ inputs.maxframes }}" --github > /tmp/matrix.json
+          node scripts/shards.mjs --max="${{ inputs.maxframes }}" --budget="${{ inputs.budget }}" --costs="${{ inputs.costs }}" | tee /tmp/plan.txt
+          node scripts/shards.mjs --max="${{ inputs.maxframes }}" --budget="${{ inputs.budget }}" --costs="${{ inputs.costs }}" --github > /tmp/matrix.json
           {
             echo "matrix<<__MATRIX_EOF__"
             cat /tmp/matrix.json
