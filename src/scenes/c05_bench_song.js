@@ -46,10 +46,10 @@
         face: { lookX: -.6, mouth: 'laugh', eyes: 'closed', blush: .45 },
       });
       hangLegs(herX, seatY + 60 - 63, 30, t, { swing: .3, col: '#E6BEB2', dk: '#C99A90' });
-      him(himX, 980, 30, t, {
+      him(himX, seatY + 60, 30, t, {
         light: 'gold', emo: 'laugh',
         pose: { noLegs: true, view: 'q', flip: false, dy: .02 * Math.sin(t * 2 + 1) },
-        face: { lookX: .5, mouth: 'grin', eyes: 'happy', blush: .35 },
+        face: { lookX: .5, mouth: 'smile', eyes: 'happy', blush: .35 },
       });
       hangLegs(himX, seatY + 60 - 63, 30, t, { swing: .24, col: '#2E3A52', dk: '#202A3E' });
       // 耳机线：耳 → 座 → 耳
@@ -104,10 +104,10 @@
       her(herX, seatY + 60, 30, t, {
         light: 'gold', emo: 'love',
         pose: { noLegs: true, view: 'q', flip: true, dy: -.12 * lean, rot: -.06 * lean },
-        face: { lookX: -.7, mouth: talk > .5 ? 'grin' : 'smile', eyes: 'happy', blush: .5 },
+        face: { lookX: -.7, mouth: 'smile', eyes: 'happy', blush: .5 },
       });
       hangLegs(herX, seatY + 60 - 63, 30, t, { swing: .22, col: '#E6BEB2', dk: '#C99A90' });
-      him(himX + 30 * lean, 980, 30, t, {
+      him(himX + 30 * lean, seatY + 60, 30, t, {
         light: 'gold', emo: 'laugh',
         pose: { noLegs: true, view: 'q', flip: false, dy: -.12 * lean, rot: .05 * lean },
         face: { lookX: .6, mouth: 'grin', eyes: 'happy', blush: .4 },
@@ -129,7 +129,7 @@
         face: { lookX: -.4, mouth: 'smile', eyes: 'happy', blush: .5 },
       });
       hangLegs(herX, seatY + 60 - 63, 30, t, { swing: .2, col: '#E6BEB2', dk: '#C99A90' });
-      him(himX + 34, 980, 30, t, {
+      him(himX + 34, seatY + 60, 30, t, {
         light: 'gold', emo: 'relieved',
         pose: { noLegs: true, view: 'q', flip: false, dy: -.1, rot: .03 },
         face: { lookX: .4, lookY: -.05, mouth: 'smile', eyes: 'happy', blush: .35 },

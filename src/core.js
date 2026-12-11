@@ -215,8 +215,8 @@ function centred(pts, draw) {
   plateTranslate(-cx, -cy);
   BRUSH_DIRTY = true;
 }
-let PAINT_N = 0, INK_N = 0;
-function paint(pts, o = {}) { PAINT_N++; centred(pts, (P) => paintAt(P, o)); }
+let PAINT_N = 0, INK_N = 0, PAINT_MS = 0, INK_MS = 0, DRAW_T0 = 0;
+function paint(pts, o = {}) { PAINT_N++; const t0 = performance.now(); centred(pts, (P) => paintAt(P, o)); PAINT_MS += performance.now() - t0; }
 function paintAt(pts, o) {
   if (o.wash || o.fill || o.hatch) {
     if (o.wash) brush.wash(o.wash, o.washOp ?? 255); else brush.noWash();
@@ -233,8 +233,9 @@ function paintAt(pts, o) {
   }
 }
 function inkLine(pts, sw = 1, col = PAL.ink, br = 'ink', curv = .5) {
-  INK_N++;
+  INK_N++; const _t0 = performance.now();
   centred(pts, (P) => { brush.noFill(); brush.noWash(); brush.noHatch(); brush.set(br, col, sw); brush.spline(P, curv); });
+  INK_MS += performance.now() - _t0;
 }
 
 // ---------- static plates: paint the still parts of a set once, blit them every frame ----------
@@ -418,6 +419,7 @@ async function setup() {
 }
 function draw() {
   if (!window.ready) return;
+  DRAW_T0 = performance.now(); PAINT_MS = 0; INK_MS = 0;
   LETTERS = []; CAM = LAST_CAM = null;
   push(); scale(RS); translate(-W / 2, -H / 2);
   BOILN = Math.floor(T * BOIL); CLAWD_N = 0; boilSeed('frame'); noiseSeed(77); BRUSH_DIRTY = false;
@@ -425,7 +427,7 @@ function draw() {
   image(paperG, 0, 0);
   drawWorld(T);
   pop();
-  if (Math.floor(T * 24) % 12 === 0) console.log(`[cost] t=${T.toFixed(2)} paint=${PAINT_N} ink=${INK_N}`);
+  if (Math.floor(T * 24) % 12 === 0) console.log(`[cost] t=${T.toFixed(2)} paint=${PAINT_N} ink=${INK_N} paintMs=${Math.round(PAINT_MS)} inkMs=${Math.round(INK_MS)} drawMs=${Math.round(performance.now() - DRAW_T0)}`);
 }
 function composite(t) {
   const c = outX;

@@ -9,15 +9,15 @@
 (() => {
   const T0 = 0;
 
-  const GX = 880, GY = 1000, GU = 36;     // 他：世界 x / 脚 / 单位
+  const GX = 740, GY = 1000, GU = 36;     // 他站在窗的左半幅，侧身朝右、手往前贴到玻璃上
   const ARM = 1.15;                       // 贴玻璃那只手（右手）抬到的角度，1.57 = 竖直向上
   const PR_SQ = .085, PR_DY = -.12;       // 贴玻璃那段 sad 的呼吸量（用来算掌印落点）
 
-  // view q 的右手指尖，相对 (X, Y) 的偏移。clawd 会把整只身体按 sq 压扁、按 dy 抬起，
-  // 所以算手的位置时也要跟着乘 (1+sq*.6) / (1-sq)，不然掌印会比手高/低十几像素。
+  // view q 的右手指尖，相对 (X, Y) 的偏移。臂根在 5u 处（clawd 的 q 视图 R 臂 px=5），
+  // 指尖再向外 2.2u；clawd 还会把整只身体按 sq 压扁、按 dy 抬起，所以也要跟着乘 (1+sq*.6) / (1-sq)。
   const handOff = (u, a, sq, dy) => {
     const k = .55 * clamp((Math.abs(a) - .7) / .9) * u;
-    return [(k + 2.2 * u * Math.cos(a)) * (1 + sq * .6),
+    return [(5 * u + k + 2.2 * u * Math.cos(a)) * (1 + sq * .6),
             (-4.5 * u - 2.2 * u * Math.sin(a)) * (1 - sq) + dy * u];
   };
 
@@ -26,8 +26,8 @@
   const handX = GX + hp[0], handY = GY + hp[1];
 
   // 门边靠墙的粉伞：伞尖落在地面 y=1000，手柄正好是他伸手能抓到的地方
-  const STOP = 1450;                       // 他走到的位置
-  const UMB_S = 100, UMB_R = .4466;        // 长 1.42*100=142，往门那边斜 25°
+  const STOP = 1400;                       // 他走到的位置（伸手正好够到门边的伞）
+  const UMB_S = 100, UMB_R = Math.PI - .22;   // 长 1.42*100=142：伞尖落地 y1000，柄在 872 等他抓
   const gh = handOff(GU, -.45, 0, 0);
   const UMB_X = STOP + gh[0], UMB_Y = GY + gh[1];
 
@@ -41,19 +41,19 @@
       z = lerp(1.66, 1.0, k); cx = lerp(905, 960, k); cy = lerp(470, 580, k);
     } else if (lt < 7.2) {                           // settle 在他身上
       const k = ease((lt - 5.4) / 1.8);
-      z = lerp(1.0, 1.12, k); cx = lerp(960, 940, k); cy = lerp(580, 650, k);
+      z = lerp(1.0, 1.12, k); cx = lerp(960, 870, k); cy = lerp(580, 650, k);
     } else if (lt < 8.6) {                           // 手按上去：轻轻往前推
       const k = ease((lt - 7.2) / 1.4);
-      z = lerp(1.12, 1.2, k); cx = 940; cy = lerp(650, 690, k);
+      z = lerp(1.12, 1.2, k); cx = lerp(870, 840, k); cy = lerp(650, 690, k);
     } else if (lt < 9.6) {                           // 转身的同时推成近景，让脸占住
       const k = ease((lt - 8.6) / 1.0);
-      z = lerp(1.2, 1.55, k); cx = lerp(940, 900, k); cy = lerp(690, 800, k);
+      z = lerp(1.2, 1.55, k); cx = lerp(840, 800, k); cy = lerp(690, 800, k);
     } else if (lt < 10.5) {                          // 停一下：空脸 → 定了
       const k = ease((lt - 9.6) / .9);
-      z = 1.6; cx = lerp(900, 896, k); cy = 797;
+      z = 1.6; cx = lerp(800, 796, k); cy = 797;
     } else if (lt < 11.6) {                          // 拉回去，跟着他往门走
       const k = ease((lt - 10.5) / 1.1);
-      z = lerp(1.6, 1.02, k); cx = lerp(896, 1330, k); cy = lerp(797, 655, k);
+      z = lerp(1.6, 1.02, k); cx = lerp(796, 1330, k); cy = lerp(797, 655, k);
     } else {                                         // 停在门口，看他拿伞
       const k = ease((lt - 11.6) / .7);
       z = lerp(1.02, 1.0, k); cx = lerp(1330, 1400, k); cy = lerp(655, 645, k);
@@ -71,7 +71,7 @@
     paint(rectPts(566, 146, 676, 664), { fill: '#16243C', ink: null });         // 玻璃
     glow(1150, 706, 210, XC.lamp, .15);                                         // 街对面的一盏暖灯
     glow(742, 620, 140, XC.winCool, .07);
-    paint(rectPts(566, 606, 676, 200), { fill: '#33425E', fillOp: 70, tex: .12, ink: null });   // 玻璃下层的水雾
+    paint(rectPts(566, 606, 676, 200), { fill: '#33425E', fillOp: 70, ink: null });   // 玻璃下层的水雾
 
     // 玻璃上的雨：小珠子 + 六道细拖尾（只画在玻璃里，多而轻）
     for (let i = 0; i < 34; i++) {
@@ -89,8 +89,8 @@
     }
 
     // 掌印：画在他之前（他在玻璃前面），印在玻璃的雾上
-    if (lt > 7.6 && lt < 11.4) {
-      const k = clamp((lt - 7.6) / .5) * clamp((11.4 - lt) / 2.2);
+    if (lt > 7.95 && lt < 11.4) {
+      const k = clamp((lt - 7.95) / .35) * clamp((11.4 - lt) / 2.2);
       blob(handX, handY + 3, 30, 34, '#CFE0EC', 13 * k, 14, .08);
       for (let i = 0; i < 3; i++) {
         blob(handX - 20 + i * 20, handY - 26 - Math.abs(i - 1) * 5, 9, 22, '#D6E4EE', 10 * k, 10, .08);
@@ -162,8 +162,8 @@
     him(hx, GY, GU, t, { light: 'night', face, pose });
 
     // ---------- 门边靠墙的粉伞 ----------
-    const grab = ease(seg(lt, 11.9, 12.06));
-    const lift = ease(seg(lt, 12.06, 12.3));
+    const grab = ease(seg(lt, 11.88, 12.04));
+    const lift = ease(seg(lt, 11.98, 12.3));
     const go = handOff(GU, pose.aR ?? .2, face.sq || 0, pose.dy ?? 0);
     umbrellaClosed(t, lerp(UMB_X, hx + go[0], grab), lerp(UMB_Y, GY + go[1], grab),
       UMB_S, lerp(UMB_R, .18, lift), XC.pink);
