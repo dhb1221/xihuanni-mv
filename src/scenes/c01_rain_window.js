@@ -61,14 +61,14 @@
     camBegin(cx, cy, z);
 
     // ---------- 房间（平涂，便宜）----------
-    paint(rectPts(-300, -200, 2520, 800), { fill: '#221C30', ink: null });      // 墙
-    paint(rectPts(-300, 542, 2520, 40), { fill: '#2E2740', ink: null });        // 踢脚
-    paint(rectPts(-300, 580, 2520, 620), { fill: '#2A2333', ink: null });       // 地板
+    paint(rectPts(-300, -200, 2520, 800), { wash: '#221C30', washOp: 255, ink: null });      // 墙
+    paint(rectPts(-300, 542, 2520, 40), { wash: '#2E2740', washOp: 255, ink: null });        // 踢脚
+    paint(rectPts(-300, 580, 2520, 620), { wash: '#2A2333', washOp: 255, ink: null });       // 地板
     for (let i = 0; i < 4; i++) pen([[-240, 668 + i * 116], [2220, 668 + i * 116]], 1.6, '#231D2C', 'inkfine', .2);
 
     // ---------- 窗 ----------
-    paint(rectPts(548, 128, 712, 700), { fill: '#0A1220', ink: null });         // 窗洞
-    paint(rectPts(566, 146, 676, 664), { fill: '#16243C', ink: null });         // 玻璃
+    paint(rectPts(548, 128, 712, 700), { wash: '#0A1220', washOp: 255, ink: null });         // 窗洞
+    paint(rectPts(566, 146, 676, 664), { wash: '#16243C', washOp: 255, ink: null });         // 玻璃
     glow(1150, 706, 210, XC.lamp, .15);                                         // 街对面的一盏暖灯
     glow(742, 620, 140, XC.winCool, .07);
     paint(rectPts(566, 606, 676, 200), { fill: '#33425E', fillOp: 70, ink: null });   // 玻璃下层的水雾
@@ -99,14 +99,14 @@
     }
 
     // 窗框与窗台
-    paint(rectPts(536, 116, 736, 22), { fill: '#4A3F58', ink: null });
-    paint(rectPts(536, 804, 736, 26), { fill: '#4A3F58', ink: null });
-    paint(rectPts(536, 116, 22, 714), { fill: '#4A3F58', ink: null });
-    paint(rectPts(1250, 116, 22, 714), { fill: '#4A3F58', ink: null });
-    paint(rectPts(898, 146, 8, 658), { fill: '#443A52', ink: null });
-    paint(rectPts(566, 464, 676, 8), { fill: '#443A52', ink: null });
-    paint(rectPts(516, 830, 776, 24), { fill: '#3A3350', ink: null });
-    paint(rectPts(516, 854, 776, 12), { fill: '#2C2740', ink: null });
+    paint(rectPts(536, 116, 736, 22), { wash: '#4A3F58', washOp: 255, ink: null });
+    paint(rectPts(536, 804, 736, 26), { wash: '#4A3F58', washOp: 255, ink: null });
+    paint(rectPts(536, 116, 22, 714), { wash: '#4A3F58', washOp: 255, ink: null });
+    paint(rectPts(1250, 116, 22, 714), { wash: '#4A3F58', washOp: 255, ink: null });
+    paint(rectPts(898, 146, 8, 658), { wash: '#443A52', washOp: 255, ink: null });
+    paint(rectPts(566, 464, 676, 8), { wash: '#443A52', washOp: 255, ink: null });
+    paint(rectPts(516, 830, 776, 24), { wash: '#3A3350', washOp: 255, ink: null });
+    paint(rectPts(516, 854, 776, 12), { wash: '#2C2740', washOp: 255, ink: null });
     // 窗帘
     paint([[470, 96], [548, 128], [560, 812], [462, 844]], { fill: '#4A3242', ink: PAL.ink, sw: 2.2 });
     paint([[1338, 96], [1260, 128], [1248, 812], [1346, 844]], { fill: '#4A3242', ink: PAL.ink, sw: 2.2 });

@@ -580,6 +580,9 @@ function him(x, y, u, t, o = {}) {
   const emo = o.emo || (gold ? 'happy' : 'sad');
   const base = Object.assign({ col, dk, lt, tintK: 0, boilKey: o.key || 'him' }, feel(emo, t, o.face || {}));
   const pose = Object.assign({ view: 'q' }, o.pose || {});
+  // 默认手臂垂下（clawd 的 aL/aR 默认 .2 = 几乎平举，会读成稻草人）；想抬手就显式传 pose.aL/aR。
+  if (pose.aL === undefined) base.aL = -.55;
+  if (pose.aR === undefined) base.aR = -.45;
   return clawd(x, y, u, Object.assign(base, {
     draw: (uu, sw) => himClothes(uu, sw, o, gold),
     armL: (uu, sw) => himHand(uu, sw, gold ? '#F0C49E' : '#E0B092', gold ? '#C9977A' : '#B9866C'),
@@ -634,6 +637,9 @@ function her(x, y, u, t, o = {}) {
     col, dk: gold ? '#C98F72' : '#B78C84', lt: gold ? '#FDE4CE' : '#F2D6C8',
     tintK: 0, boilKey: o.key || 'her', view: 'q', hat: o.hat ?? 'bow'
   }, feel(emo, t, o.face || {}));
+  // 默认手臂垂下（同 him：clawd 默认 .2 接近平举）
+  if (!o.pose || o.pose.aL === undefined) base.aL = -.5;
+  if (!o.pose || o.pose.aR === undefined) base.aR = -.42;
   return clawd(x, y, u, Object.assign(base, {
     draw: (uu, sw) => herClothes(uu, sw, o, gold),
     armL: (uu, sw) => herHand(uu, sw),
