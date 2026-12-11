@@ -1,0 +1,19 @@
+name: probe
+on:
+  workflow_dispatch:
+    inputs:
+      n:
+        description: 'probe jobs'
+        default: '20'
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+    steps:
+      - run: |
+          echo "probe ${{ matrix.i }} $GITHUB_REPOSITORY start $(date -u +%H:%M:%S)"
+          sleep 100
+          echo "probe ${{ matrix.i }} end $(date -u +%H:%M:%S)"

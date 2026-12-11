@@ -313,7 +313,7 @@ if (REPO_COUNT > 1) {
 const total = shards.reduce((n, s) => n + s.frames, 0);
 const heaviest = shards.length ? shards.reduce((m, s) => Math.max(m, s.frames), 0) : 0;
 const repoNote =
-  REPO_COUNT > 1 ? ` (repo ${REPO_INDEX}/${REPO_COUNT} of a ${planSize}-shard plan)` : '';
+  REPO_COUNT > 1 ? ` (repo ${REPO_INDEX + 1}/${REPO_COUNT} of a ${planSize}-shard plan)` : '';
 
 if (JSON_OUT) {
   const out = GITHUB ? { include: shards } : shards;
@@ -338,7 +338,7 @@ shards.forEach((s, i) => {
   const shots = s.shots.length === 1 ? String(s.shots[0]) : `${s.shots[0]}..${s.shots[s.shots.length - 1]}`;
   const est = HAVE_COSTS ? '  ' + col(Math.round(costOfShard(s) / 60), 3) + 'm' : '';
   console.log(
-    `${col(i + 1, 3)} ${s.repo_count > 1 ? col(s.repo_index, 4) : '  - '} ${col(shots, 10)} ` +
+    `${col(i + 1, 3)} ${s.repo_count > 1 ? col(s.repo_index + 1, 4) : '  - '} ${col(shots, 10)} ` +
       `${col(s.from, 6)}-${col(s.to, 6)} ${col(s.frames, 4)}${est}`
   );
 });
@@ -359,7 +359,7 @@ if (SPF > 0 || HAVE_COSTS) {
   const wallSec = (waves - 1) * heavy + jobSec(shards[0]); // slowest job per wave + fast tail
   const floorSec = totalSec / PARALLEL;
   const h = (sec) => `${Math.floor(sec / 3600)} h ${Math.round((sec % 3600) / 60)} min`;
-  console.log(`\n${PARALLEL} jobs in parallel${HAVE_COSTS ? '' : ` @ ${SPF} s/frame`}:`);
+  console.log(`\n${Math.min(PARALLEL, shards.length)} jobs in parallel${HAVE_COSTS ? '' : ` @ ${SPF} s/frame`}:`);
   console.log(`  slowest job: ${Math.round(heavy / 60)} min (${heavyS.label}) — the 350 min job limit allows ~${Math.floor((330 * 60 - COLD) / (HAVE_COSTS ? costOf(heavyS.shot) : SPF))} frames of its shot`);
   console.log(`  ${shards.length} jobs = ${waves} wave(s) → wall clock ≈ ${h(wallSec)} (floor ${h(floorSec)})`);
   console.log(`  total runner time: ${h(totalSec)}`);

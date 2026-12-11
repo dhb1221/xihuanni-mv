@@ -102,3 +102,79 @@ node scripts/merge_frames.mjs --runs=<runId> --execute  # 真跑：下载→合�
 ```
 
 `merge_frames.mjs` 的 `--execute` 已在本地用 24 帧 1080p 合成帧彩排通过（编码、24 格拼图、ffprobe 全通；缺帧时会拒绝编码并以 exit 1 退出）。
+
+
+## 5. 双仓 32 片正式方案（lead 指定）
+
+两仓都 public，单仓 20 job 并发按**仓库**计 → 32 片拆成两半、各 16 片，每仓一波就能跑完。
+
+| 仓 | 片 | 帧区间 | 最慢片 |
+|---|---|---|---|
+| `dhb1221/xihuanni-mv` (repo 1/2) | 1–16 | 0–2660 | 267 min (S1 178 帧) |
+| `dhb1221/xihuanni-mv-r2` (repo 2/2) | 17–32 | 2660–5650 | 267 min (S13–S14 219 帧) |
+
+墙钟 = 最慢片 269 min ≈ **4 h 29 min**（含每片 95 s 冷启；装依赖 2 min 另计）。两仓 32 片总 runner 时间 142 h 46 min，每片都 ≤ 267 min，离 350 min 上限余 83 min。
+
+生成：
+
+```bash
+C='--costs=1:90,2:100,3:100,4:110,5:92,6:85,7:89,8:108,9:80,10:47,11:90,12:104,13:90,14:71'
+node scripts/shards.mjs --exact=32 --budget=19000 --repo-count=2 --repo-index=0 $C   # 主仓 16 片
+node scripts/shards.mjs --exact=32 --budget=19000 --repo-count=2 --repo-index=1 $C   # r2  16 片
+# 需要 CI 直接吃的 matrix：
+node scripts/shards.mjs --exact=32 --repo-count=2 --repo-index=0 --github $C
+```
+
+repo 1/2 的 16 片（job, from–to, 帧数）：
+
+| # | 区间 | 帧 | 估计 |
+|---|---|---|---|
+| 1 | 0–178 | 178 | 267 min |
+| 2 | 178–349 | 171 | 266 min |
+| 3 | 349–509 | 160 | 267 min |
+| 4 | 509–669 | 160 | 267 min |
+| 5 | 669–827 | 158 | 266 min |
+| 6 | 827–972 | 145 | 266 min |
+| 7 | 972–1117 | 145 | 266 min |
+| 8 | 1117–1262 | 145 | 266 min |
+| 9 | 1262–1429 | 167 | 266 min |
+| 10 | 1429–1603 | 174 | 267 min |
+| 11 | 1603–1777 | 174 | 267 min |
+| 12 | 1777–1962 | 185 | 266 min |
+| 13 | 1962–2146 | 184 | 266 min |
+| 14 | 2146–2325 | 179 | 266 min |
+| 15 | 2325–2505 | 180 | 267 min |
+| 16 | 2505–2660 | 155 | 265 min |
+
+repo 2/2 的 16 片：
+
+| # | 区间 | 帧 | 估计 |
+|---|---|---|---|
+| 1 | 2660–2808 | 148 | 266 min |
+| 2 | 2808–2956 | 148 | 266 min |
+| 3 | 2956–3117 | 161 | 266 min |
+| 4 | 3117–3317 | 200 | 267 min |
+| 5 | 3317–3533 | 216 | 265 min |
+| 6 | 3533–3873 | 340 | 266 min |
+| 7 | 3873–4053 | 180 | 266 min |
+| 8 | 4053–4223 | 170 | 266 min |
+| 9 | 4223–4377 | 154 | 267 min |
+| 10 | 4377–4530 | 153 | 265 min |
+| 11 | 4530–4684 | 154 | 267 min |
+| 12 | 4684–4853 | 169 | 267 min |
+| 13 | 4853–5030 | 177 | 266 min |
+| 14 | 5030–5207 | 177 | 266 min |
+| 15 | 5207–5426 | 219 | 267 min |
+| 16 | 5426–5650 | 224 | 265 min |
+
+产物契约（两仓一致）：artifact `frames-<from>-<to>`（5 位零填充），workflow `render.yml` 在每片的 job 里跑 `bash scripts/render_all.sh --from-frame=<from> --to-frame=<to> --no-encode`，NOPLATE=1。
+
+合并（本地/lead 机器，一条命令吃两仓）：
+
+```bash
+node scripts/merge_frames.mjs --runs=<主仓runId>@dhb1221/xihuanni-mv,<r2runId>@dhb1221/xihuanni-mv-r2 --execute
+# 或 owner/repo/id 形式：
+node scripts/merge_frames.mjs --runs=dhb1221/xihuanni-mv/111,dhb1221/xihuanni-mv-r2/222 --execute
+```
+
+`--runs` 会逐仓列 artifacts、合并后做**帧级重叠检测**（同一帧出现两次 → `DUPLICATE n frame(s)`，默认取较大文件继续，加 `--strict` 直接判错），并从 artifact 名 `frames-a-b` 反查区间重叠（`OVERLAP` 警告）。缺帧则拒绝编码并列出 `--from-frame/--to-frame` 补帧建议。

@@ -213,3 +213,34 @@ jobs:
 ### 8.4 收尾
 - 探针 workflow 留在主仓无妨（不占正式并发，只在手动触发时跑）；
 - 镜像仓库不需要 secret；正式渲染前把镜像同步到定稿 commit，并在 artifact 名/manifest 里带 `tree_sha`。
+
+
+## 9. 一键脚本（推荐）：`scripts/farm_setup.mjs`
+
+§8 的手工 API 步骤已封装成脚本，默认 dry-run，只读不写。token 从 `/tmp/ghtoken` 或 `--token=` 读。
+
+```bash
+# 1) 看计划（只读）：主仓 main 的 tree 会镜像到哪些仓、要不要新建
+node scripts/farm_setup.mjs --mirrors=xihuanni-mv-r2,xihuanni-mv-r3
+
+# 2) 真建：缺的建 public 仓 → 用主仓同一 tree 造 commit（有 main 就 fast-forward，没有就 root commit）
+#    → 开 Actions → 断言每个镜像的 tree.sha 与主仓一致 → 写 /tmp/farm-manifest.json
+node scripts/farm_setup.mjs --mirrors=xihuanni-mv-r2,xihuanni-mv-r3 --execute
+
+# 3) 只检查现状（仓在不在、tree 对不对）
+node scripts/farm_setup.mjs --mirrors=xihuanni-mv-r2,xihuanni-mv-r3 --check
+
+# 4) 并发探针：A 仓 20 个 + B 仓 5 个 preview，采 20 次 in_progress 数，自动判定"每仓 20"还是"每账号 20"
+node scripts/farm_setup.mjs --mirrors=xihuanni-mv-r2 --execute --probe --probe-a=20 --probe-b=5
+```
+
+镜像 commit 的核心（脚本内部做的就是这个，手工版见 §8）：
+
+```js
+// tree = 主仓 main 的 tree.sha，parents = [] → 一个只有内容、没有历史的 root commit
+const commit = await api(`/repos/${mirror}/git/commits`, { method: 'POST',
+  body: { message: `mirror of ${source}@${treeSha.slice(0, 7)}`, tree: treeSha, parents: [] } });
+await api(`/repos/${mirror}/git/refs`, { method: 'POST', body: { ref: 'refs/heads/main', sha: commit.body.sha } });
+```
+
+判据：`peak A ≥ 15 && peak B ≥ 3` → 并发按仓库计，双仓方案成立；否则按账号计，退回单仓更细分片。

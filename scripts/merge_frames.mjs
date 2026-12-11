@@ -10,6 +10,10 @@
  *   node scripts/merge_frames.mjs --runs=48794612235
  *   node scripts/merge_frames.mjs --runs=111,222 --repo=dhb1221/xihuanni-mv
  *
+ *   # 跨仓库：id@owner/repo（或 owner/repo/id）
+ *   node scripts/merge_frames.mjs --runs=111@dhb1221/xihuanni-mv-r2,222@dhb1221/xihuanni-mv-r3
+ *   node scripts/merge_frames.mjs --runs=dhb1221/xihuanni-mv/111,dhb1221/xihuanni-mv-r2/222
+ *
  *   # 从已经下载好的目录合并（每个目录里可以有子目录）
  *   node scripts/merge_frames.mjs --dirs=/tmp/a,/tmp/b
  *
@@ -89,16 +93,27 @@ function unzip(buf, dest) {
 }
 
 /* ---------------- 下载 artifacts ---------------- */
-async function downloadArtifacts(runIds, token) {
+function parseRunSpec(s) {
+  s = String(s).trim();
+  let m = /^(\d+)@(.+)$/.exec(s);
+  if (m) return { id: m[1], repo: m[2] };
+  m = /^(.+?)\/(\d+)$/.exec(s);   // owner/repo/id
+  if (m) return { id: m[2], repo: m[1] };
+  m = /^(\d+)$/.exec(s);
+  if (m) return { id: m[1], repo: REPO };
+  return null;
+}
+
+async function downloadArtifacts(runSpecs, token) {
   const H = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'User-Agent': 'dsh-merge' };
   const dirs = [];
-  for (const id of runIds) {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/actions/runs/${id}/artifacts?per_page=100`, { headers: H });
-    if (r.status !== 200) die(`runs/${id}/artifacts -> HTTP ${r.status}`);
+  for (const spec of runSpecs) {
+    const r = await fetch(`https://api.github.com/repos/${spec.repo}/actions/runs/${spec.id}/artifacts?per_page=100`, { headers: H });
+    if (r.status !== 200) die(`${spec.repo} runs/${spec.id}/artifacts -> HTTP ${r.status}`);
     const list = (await r.json()).artifacts.filter((a) => !a.expired);
-    log(`run ${id}: ${list.length} artifact(s)`);
+    log(`run ${spec.repo}#${spec.id}: ${list.length} artifact(s)`);
     for (const a of list) {
-      const out = path.join(TMP, String(id), a.name);
+      const out = path.join(TMP, `${spec.repo.replace('/', '_')}-${spec.id}`, a.name);
       if (fs.existsSync(out)) { log(`  = ${a.name} (cached)`); dirs.push(out); continue; }
       if (DRY) { log(`  + ${a.name} (${a.size_in_bytes} B, ${a.archive_download_url})`); dirs.push(out); continue; }
       const z = await fetch(a.archive_download_url, { headers: H, redirect: 'follow' });
@@ -115,7 +130,8 @@ async function downloadArtifacts(runIds, token) {
 
 /* ---------------- 收集帧 ---------------- */
 function collectFrames(dirs) {
-  const map = new Map();
+  const map = new Map();      // idx -> { path, dir }
+  const dup = new Map();      // idx -> Set(dir)
   const walk = (dir) => {
     let ents;
     try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
@@ -127,18 +143,22 @@ function collectFrames(dirs) {
         if (m) {
           const idx = Number(m[1]);
           const prev = map.get(idx);
-          if (!prev) map.set(idx, p);
-          else if (fs.statSync(p).size > fs.statSync(prev).size) map.set(idx, p);
+          if (!prev) map.set(idx, { path: p, dir });
+          else {
+            if (!dup.has(idx)) dup.set(idx, new Set([prev.dir]));
+            dup.get(idx).add(dir);
+            if (fs.statSync(p).size > fs.statSync(prev.path).size) map.set(idx, { path: p, dir });
+          }
         }
       }
     }
   };
   for (const d of dirs) walk(d);
-  return map;
+  return { map, dup };
 }
 
 /* ---------------- 校验 ---------------- */
-function validate(map) {
+function validate(map, dup) {
   const missing = [];
   for (let i = 0; i < TOTAL; i++) if (!map.has(i)) missing.push(i);
   const ranges = [];
@@ -149,13 +169,25 @@ function validate(map) {
   }
   const small = [], big = [];
   let bytes = 0;
-  for (const [i, p] of map) {
-    const sz = fs.statSync(p).size;
+  for (const [i, info] of map) {
+    if (i >= TOTAL) continue;
+    const sz = fs.statSync(info.path).size;
     bytes += sz;
     if (sz < MINB) small.push([i, sz]);
     if (sz > MAXB) big.push([i, sz]);
   }
-  return { missing, ranges, small, big, bytes, avg: map.size ? Math.round(bytes / map.size) : 0 };
+  // artifact 名里的帧区间重叠（frames-<from>-<to>）：即使抽检帧没撞，也提示
+  const byDir = new Map();
+  for (const [, info] of map) {
+    const m = /frames-(\d+)-(\d+)/.exec(info.dir);
+    if (m) byDir.set(info.dir, [Number(m[1]), Number(m[2])]);
+  }
+  const rs = [...byDir.values()].sort((a, b) => a[0] - b[0]);
+  const overlap = [];
+  for (let i = 1; i < rs.length; i++) {
+    if (rs[i][0] < rs[i - 1][1]) overlap.push([Math.max(rs[i - 1][0], rs[i][0]), Math.min(rs[i - 1][1], rs[i][1])]);
+  }
+  return { missing, ranges, small, big, bytes, avg: map.size ? Math.round(bytes / map.size) : 0, dup, overlap, rangesSeen: rs.length };
 }
 
 /* ---------------- 命令 ---------------- */
@@ -192,23 +224,28 @@ function ffprobe() {
 }
 
 /* ---------------- main ---------------- */
-const runIds = String(args.runs || '').split(',').map((s) => s.trim()).filter(Boolean);
+const runSpecs = String(args.runs || '').split(',').map((s) => s.trim()).filter(Boolean).map(parseRunSpec);
+const badIdx = runSpecs.findIndex((s) => !s);
+if (badIdx >= 0) die('bad --runs entry (use id, id@owner/repo, or owner/repo/id): ' + String(args.runs));
 const dirsArg = String(args.dirs || '').split(',').map((s) => s.trim()).filter(Boolean);
 log(`merge_frames: mode=${DRY ? 'DRY-RUN (加 --execute 才会真正下载/拷贝/编码)' : 'EXECUTE'} total=${TOTAL} frames=${FRAMES} mp4=${MP4}`);
-if (!runIds.length && !dirsArg.length) die('need --runs=<id[,id]> or --dirs=<dir[,dir]>');
+if (!runSpecs.length && !dirsArg.length) die('need --runs=<id[,id]> or --dirs=<dir[,dir]>');
 
 let dirs = dirsArg;
-if (runIds.length) {
+if (runSpecs.length) {
   if (!fs.existsSync(TOKEN_FILE) && !DRY) die(`token file not found: ${TOKEN_FILE}`);
   const token = fs.existsSync(TOKEN_FILE) ? fs.readFileSync(TOKEN_FILE, 'utf8').trim() : '';
-  dirs = await downloadArtifacts(runIds, token);
+  dirs = await downloadArtifacts(runSpecs, token);
 }
 if (!dirs.length) die('no artifact directories');
 
 // 1) 收集 + 校验
-const map = collectFrames(dirs);
-const v = validate(map);
-log(`\n[1/5] frames: ${map.size}/${TOTAL} present, avg ${v.avg} B, ${(v.bytes / 1e6).toFixed(0)} MB total`);
+const { map, dup } = collectFrames(dirs);
+const v = validate(map, dup);
+const extra = [...map.keys()].filter((i) => i >= TOTAL).length;
+const present = map.size - extra;
+log(`\n[1/5] frames: ${present}/${TOTAL} in range, avg ${v.avg} B, ${(v.bytes / 1e6).toFixed(0)} MB total`);
+if (extra) log(`  WARN ${extra} frame(s) beyond --total=${TOTAL} (ignored): f${[...map.keys()].filter((i) => i >= TOTAL).slice(0, 4).join(', f')}`);
 if (v.missing.length) {
   log(`  MISSING ${v.missing.length} frame(s) in ${v.ranges.length} range(s):`);
   for (const r of v.ranges.slice(0, 12)) log(`    --from-frame=${r.from} --to-frame=${r.to}`);
@@ -216,15 +253,25 @@ if (v.missing.length) {
 } else log('  all frames present');
 if (v.small.length) log(`  WARN <${MINB} B (黑帧嫌疑): ${v.small.slice(0, 8).map(([i, s]) => `f${i}(${s}B)`).join(' ')}${v.small.length > 8 ? ` …+${v.small.length - 8}` : ''}`);
 if (v.big.length) log(`  WARN >${MAXB} B (撕裂嫌疑): ${v.big.slice(0, 8).map(([i, s]) => `f${i}(${s}B)`).join(' ')}`);
+if (v.dup.size) {
+  const sample = [...v.dup.entries()].slice(0, 5).map(([i, s]) => `f${i} ← ${[...s].map((d) => path.basename(d)).join(' + ')}`);
+  log(`  DUPLICATE ${v.dup.size} frame(s) present in 2+ artifacts (取较大者): ${sample.join('; ')}${v.dup.size > 5 ? ' …' : ''}`);
+  if (args.strict) { log('  --strict: duplicate coverage is an error'); process.exitCode = 1; }
+}
+if (v.overlap.length) {
+  log(`  OVERLAP artifact ranges overlap in ${v.overlap.length} span(s): ${v.overlap.slice(0, 5).map(([a, b]) => `${a}-${b}`).join(', ')}`);
+  if (args.strict) { log('  --strict: overlapping artifacts are an error'); process.exitCode = 1; }
+}
 
 // 2) 合并
 log(`\n[2/5] merge -> ${FRAMES}`);
 if (!DRY) fs.mkdirSync(FRAMES, { recursive: true });
 let copied = 0;
 for (const [idx, src] of [...map.entries()].sort((a, b) => a[0] - b[0])) {
+  if (idx >= TOTAL) continue;
   const dst = path.join(FRAMES, `f${String(idx).padStart(5, '0')}.jpg`);
   if (!DRY) {
-    if (path.resolve(src) !== path.resolve(dst)) fs.copyFileSync(src, dst);
+    if (path.resolve(src.path) !== path.resolve(dst)) fs.copyFileSync(src.path, dst);
   }
   copied++;
 }
@@ -248,7 +295,7 @@ log('\n[5/5] ffprobe');
 if (v.missing.length) log('  skipped (incomplete frames)');
 else ffprobe();
 
-if (!DRY && !args['keep-tmp'] && runIds.length) {
+if (!DRY && !args['keep-tmp'] && runSpecs.length) {
   try { fs.rmSync(TMP, { recursive: true, force: true }); log(`\nremoved ${TMP}`); } catch {}
 }
 log(`\n${DRY ? 'dry-run finished — nothing written. Re-run with --execute to do it.' : 'done.'}`);

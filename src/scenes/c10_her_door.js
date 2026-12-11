@@ -92,7 +92,7 @@
     // ---------- 回忆里的雨：冷色压着，门灯那一块不压 ----------
     const fade = clamp(seg(lt, 12.6, dur));
     if (fade > .02) {
-      paint(rectPts(-140, -140, W + 280, H + 280), { fill: '#3B4A6B', fillOp: 40 * fade, bleed: .98, tex: .6, ink: null });
+      paint(rectPts(-140, -140, W + 280, H + 280), { wash: '#3B4A6B', washOp: 40 * fade, tex: .6, ink: null });
       glow(SX(DX), SY(610), 420 * z, XC.lampHot, .16 * fade);
     }
   }]]);

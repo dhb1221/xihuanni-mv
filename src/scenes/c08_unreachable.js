@@ -163,7 +163,8 @@
     if (fade > .02) {
       rain(t, { n: Math.round(36 * fade), sw: 1.15, len: 46, speed: 980, wind: -.18, seed: 41, col: '#8A93AC' });
       if (fade > .5) rain(t, { n: Math.round(8 * (fade - .5) * 2), near: true, sw: 1.9, len: 90, speed: 1420, wind: -.2, seed: 7 });
-      paint(rectPts(-140, -140, W + 280, H + 280), { fill: '#3B4A6B', fillOp: 74 * fade, bleed: .98, tex: .6, ink: null });
+      // 冷雨压过来：全屏用 wash，别用 fill（大面积 fill 会褪成纸白）
+      paint(rectPts(-140, -140, W + 280, H + 280), { wash: '#3B4A6B', washOp: 74 * fade, tex: .6, ink: null });
     }
   }]]);
 })();

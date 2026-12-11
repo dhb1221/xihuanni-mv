@@ -145,7 +145,8 @@
         rain(t, { n: Math.round(34 * coldK), sw: 1.2, len: 46, speed: 960, wind: -.6, seed: 21, col: '#9AA6C4' });
         if (coldK > .55) rainSplash(t, 'night');
       }
-      paint(rectPts(-140, -140, W + 280, H + 280), { fill: '#3A4E7A', fillOp: 100 * coldK, bleed: .96, tex: .45, ink: null });
+      // 大面积色罩一律走 wash（带 bleed 的 fill 会把整片纸推到白）
+      paint(rectPts(-140, -140, W + 280, H + 280), { wash: '#3A4E7A', washOp: 100 * coldK, tex: .45, ink: null });
       paint(rectPts(-140, -140, W + 280, H * 1.4), { wash: '#2E3F63', washOp: 46 * coldK * coldK, tex: .6, ink: null });
       paint(rectPts(-140, -140, W + 280, 420), { wash: '#46608C', washOp: 34 * coldK, tex: .7, ink: null });
       if (opened > .3) {
