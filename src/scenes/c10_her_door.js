@@ -12,13 +12,13 @@
 
   shots([[T0, (t, lt, dur) => {
     // ---------- 相机：一个镜头，推近再退远，没有切点 ----------
-    const k1 = ease(seg(lt, 3.0, 8.6));      // 全景 → 中景
-    const k2 = ease(seg(lt, 8.6, 12.4));     // 中景 → 近景
-    const k3 = ease(seg(lt, 12.4, dur));     // 近景 → 拉远
-    const z = 1.15 + .70 * k1 + .55 * k2 - 1.28 * k3;
-    const u = 30 + 10 * k1 + 9 * k2 - 17 * k3;
-    const cx = 230 - 25 * k1 - 9 * k2 + 144 * k3;
-    const cy = 790 - 30 * k1 - 35 * k2 + 105 * k3;
+    const k1 = ease(seg(lt, 3.2, 8.4));      // 全景 → 中景
+    const k2 = ease(seg(lt, 8.4, 10.4));     // 中景 → 近景（只推到这里，再近脸就成一块板）
+    const k3 = ease(seg(lt, 10.4, dur));     // 近景 → 拉远
+    const z = 1.10 + .34 * k1 + .28 * k2 - .62 * k3;
+    const u = 34;
+    const cx = 220 - 8 * k1 + 16 * k2 + 64 * k3;
+    const cy = 830 - 6 * k1 - 9 * k2 + 5 * k3;
     camBegin(cx, cy, z);
     const closeK = clamp(k2 * (1 - k3));
     const SX = x => W / 2 + (x - cx) * z, SY = y => H / 2 + (y - cy) * z;
@@ -35,11 +35,12 @@
       pose: {
         view: 'q', flip: true, noLegs: true, noShadow: false,
         dy: .12 + rock, rot: .05 + rock * .5,
-        aL: 1.9, aR: 1.72,
+        // 手臂垂下去抱住膝上的伞（+ 是举起、- 是放下，之前写成 1.9 才像举重）
+        aL: -1.02 + rock * .12, aR: -.94 + rock * .1,
       },
       face: {
-        emote: null, lookX: -.12, lookY: .38,
-        mouth: 'wail', eyes: 'cry', squint: .5, gloom: .6,
+        emote: null, lookX: -.12, lookY: .42,
+        mouth: 'wail', eyes: 'sad', squint: .82, gloom: .55,
       },
     });
     hangLegs(hx, SIT - 2.1 * u, u, t, { col: '#3A3446', dk: '#2A2634', swing: .08 });
@@ -52,17 +53,18 @@
     if (closeK > .02) {
       const wipe = clamp(seg(lt, 9.3, 10.0)) * (1 - clamp(seg(lt, 10.9, 11.6)));
       if (wipe > .02) {
-        const wx = hx - 1.55 * u + wipe * .35 * u, wy = SIT - 5.7 * u + .22 * u * wipe;
-        paint(ribbon([[hx - 4.1 * u, SIT - 3.5 * u], [hx - 3.2 * u, SIT - 4.7 * u], [wx, wy]], .64 * u, .52 * u),
-              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.5 });
-        paint(ellPts(wx, wy, .58 * u, .5 * u, 14),
-              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.5 });
+        const wx = hx - 1.9 * u + wipe * .42 * u, wy = SIT - 5.5 * u + .30 * u * wipe;
+        paint(ribbon([[hx - 4.0 * u, SIT - 2.9 * u], [hx - 3.4 * u, SIT - 4.3 * u], [wx, wy]], .46 * u, .38 * u),
+              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.4 });
+        paint(ellPts(wx, wy, .40 * u, .34 * u, 14),
+              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.4 });
       }
-      // 眼泪顺着脸往下淌
-      for (let i = 0; i < 3; i++) {
-        const ph = frac(t * .5 + i * .33);
-        const tx = hx - .85 * u - i * .26 * u, ty = SIT - 6.05 * u + ph * 1.6 * u;
-        blob(tx, ty, 3.4, 4.6, '#CDE1F4', 170, 8, .3);
+      // 眼泪只留两条，从外眼角往下淌
+      for (let i = 0; i < 2; i++) {
+        const ph = frac(t * .42 + i * .5);
+        const tx = hx - 2.2 * u + i * 4.4 * u, ty = SIT - 5.7 * u + ph * 1.5 * u;
+        pen([[tx, ty], [tx + .1 * u, ty + .55 * u]], 2.4, mixCol('#DCEBF8', '#6E8AA8', .35), 'inkfine', .4);
+        blob(tx + .05 * u, ty + .6 * u, .11 * u, .17 * u, '#CFE4F6', 150, 8, .3);
       }
       // 门灯把她的侧脸和肩照亮
       glow(hx - 2.4 * u, SIT - 6.4 * u, 240, XC.lampHot, .22 * closeK);
@@ -72,8 +74,8 @@
     camEnd();
 
     // ---------- 雨 ----------
-    rain(t, { n: 48, sw: 1.1, len: 60, speed: 1080, wind: -.16, seed: 41, col: '#8FA3BE' });
-    rain(t, { n: 12, near: true, sw: 1.85, len: 100, speed: 1420, wind: -.18, seed: 9 });
+    rain(t, { n: 30, sw: 1.1, len: 60, speed: 1080, wind: -.16, seed: 41, col: '#8FA3BE' });
+    rain(t, { n: 8, near: true, sw: 1.75, len: 100, speed: 1420, wind: -.18, seed: 9 });
 
     // 门灯周围被照亮的那一小片雨丝（屏幕空间）
     for (let i = 0; i < 10; i++) {

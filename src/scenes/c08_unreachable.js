@@ -6,7 +6,7 @@
 // 这一镜是整部片子最重的一下：碎成金屑给足 3 秒，之后空长椅再给 8 秒。
 (() => {
   const T0 = 106.20;
-  const HERX = 1330, HIMX = 1105, BENCHX = 1160;
+  const HERX = 1570, HIMX = 1100, BENCHX = 1160;
   const CUT1 = 6.9;    // 切到手（落在拍点上：t=113.1）
   const CUT2 = 13.0;   // 切到空长椅（t=119.2）
 
@@ -15,9 +15,10 @@
     let cx, cy, z;
     if (lt < CUT1) {                       // A/B：一个镜头，从中景推近
       const k = ease(seg(lt, 0, CUT1));
-      cx = lerp(1120, 1240, k); cy = 694; z = lerp(1.15, 1.50, k);
-    } else if (lt < CUT2) {                // C：两只手的特写
-      cx = 1222; cy = 796; z = 2.0;
+      cx = lerp(1120, 1300, k); cy = 700; z = lerp(1.12, 1.35, k);
+    } else if (lt < CUT2) {                // C：两个人都在画面里，手在中间碰
+      const k = ease(seg(lt, CUT1, CUT2));
+      cx = lerp(1335, 1385, k); cy = lerp(745, 762, k); z = lerp(1.26, 1.40, k);
     } else {                               // D：空长椅，慢慢地再退一点
       const k = ease(seg(lt, CUT2, dur));
       cx = lerp(1215, 1240, k); cy = lerp(720, 730, k); z = lerp(1.32, 1.22, k);
@@ -49,67 +50,72 @@
         },
         face: { emote: null, lookX: .5, mouth: lt < 3.4 ? 'smile' : 'grin', eyes: 'happy', blush: .2 },
       });
+      const waveK = clamp(seg(lt, 3.4, 4.2)) * (1 - clamp(seg(lt, 6.4, 7.0)));
       her(HERX, 980, 28, t, {
         light: 'gold', emo: 'happy',
-        pose: { view: 'q', flip: true, rot: .012 * Math.sin(t * .9) },
+        pose: {
+          view: 'q', flip: true, rot: .012 * Math.sin(t * .9),
+          // 挥手 = 手臂抬起来左右晃（不再另画一条假胳膊，否则她有三只手）
+          aL: lerp(-.75, .98 + .14 * Math.sin(t * 6.4), waveK),
+          aR: -.75 + .04 * Math.sin(t * TAU * .5),
+        },
         face: { emote: null, lookX: -.3, lookY: .1, mouth: 'smile', eyes: 'shine', blush: .3, squint: .1 },
       });
-      // 她挥手：手臂从身侧抬到头顶左右晃
-      const wave = clamp(seg(lt, 3.6, 4.4)) * (1 - clamp(seg(lt, 6.3, 6.9)));
-      if (wave > .02) {
-        const sw = 26 * Math.sin(t * 5.2) * wave;
-        const u = 28;
-        paint(ribbon([[HERX - 4.4 * u, 980 - 4.4 * u], [HERX - 5.8 * u, 980 - 6.6 * u], [HERX - 6.2 * u + sw, 980 - 8.2 * u]], 15, 11),
-              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.3 });
-        paint(ellPts(HERX - 6.2 * u + sw, 980 - 8.2 * u, 16, 15, 12),
-              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .3, ink: PAL.ink, sw: 1.3 });
-      }
     }
 
-    // ---------- C：两只手 ----------
+    // ---------- C：两个人都在画面里，两只手在中间靠近 ----------
     if (lt >= CUT1 && lt < CUT2) {
-      const u = 56;
-      const reach = ease(clamp(seg(lt, CUT1 + .3, 9.4)));
+      const u = 32;
+      const reach = ease(clamp(seg(lt, CUT1 + .5, 9.6)));
       const brk = clamp(seg(lt, 9.4, 12.6));        // 碎掉，慢慢碎
-      const hx = 1072 + 78 * reach;                 // 他的手从左边来，停在 1150
-      const hxx = 1420 - 178 * reach;               // 她的手从右边来，停在 1242（指尖差一点）
-      // 他的手（最后会往回缩一点）
-      const back = clamp(seg(lt, 11.4, 12.9));
-      const hxp = hx - 46 * back;
-      paint(ribbon([[hxp - 320, 858], [hxp - 140, 816], [hxp, 802]], 54, 42), { wash: XC.him, tex: .3, ink: PAL.ink, sw: 1.6 });
-      paint(ellPts(hxp, 802, 46, 39, 16), { wash: '#E8B79A', fill: '#C08E74', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.6 });
-      // 她的手：被金屑一点一点吃掉
-      if (brk < .97) {
-        const a = 1 - brk * .95;
-        paint(ribbon([[hxx + 320, 858], [hxx + 140, 816], [hxx, 802]], 52, 40),
-              { wash: XC.her, washOp: 255 * a, tex: .3, ink: PAL.ink, sw: 1.6 * a });
-        paint(ellPts(hxx, 802, 42, 36, 16),
-              { wash: '#F6CBA8', washOp: 255 * a, fill: '#CE9078', fillOp: 60 * a, tex: .35, ink: PAL.ink, sw: 1.6 * a });
-      }
+      const back = clamp(seg(lt, 11.6, 12.9));
+      // 他的手：从身侧抬起来，平伸向中间（0 是平伸，- 是放下）
+      him(HIMX, 980, u, t, {
+        light: 'gold', emo: 'love',
+        pose: {
+          view: 'q', flip: false,
+          aR: lerp(-1.15, -.04, reach) + .05 * Math.sin(t * TAU * .6) - .30 * back,
+          aL: -.78 + .03 * Math.sin(t * TAU * .5),
+          dy: -.04 * reach + .06 * back, rot: .02 * reach,
+        },
+        face: {
+          emote: null, lookX: .3, lookY: -.05, mouth: 'smile', eyes: 'shine',
+          blush: .25, squint: .12, gloom: .4 * back,
+        },
+      });
+      her(HERX, 980, u, t, {
+        light: 'gold', emo: 'love',
+        pose: {
+          view: 'q', flip: true,
+          aR: lerp(-1.10, 0, reach),          // 她的右手（朝他那边）
+          aL: -.72 + .04 * Math.sin(t * TAU * .42),
+        },
+        face: { emote: null, lookX: -.35, lookY: -.05, mouth: 'smile', eyes: 'shine', blush: .32, squint: .1 },
+      });
+
       // 指尖之间那一点光
-      if (reach > .75 && brk < .55) glow(lerp(hxp, hxx, .5), 802, 100 * (1 - brk), XC.sunHot, .34);
-      // 碎成金屑：先把她的手吃掉，再飞起来
-      if (brk > 0) {
-        for (let i = 0; i < 64; i++) {
-          const ph = clamp((brk - hash(i * 1.7) * .55) / .45);
+      if (reach > .72 && brk < .5) glow(1335, 836, 120 * (1 - brk * 2), XC.sunHot, .30);
+      // 碎成金屑：她的手先被吃掉（她的手在 1340,836，他的手停在 1330,836）
+      if (brk > .02) {
+        const fx = 1340, fy = 836;
+        for (let i = 0; i < 40; i++) {
+          const ph = clamp((brk - hash(i * 1.7) * .5) / .5);
           if (ph <= 0) continue;
-          const bx = hxx + (hash(i * 3.1) - .5) * (150 + 180 * ph);
-          const by = 802 + (hash(i * 5.7) - .5) * (120 + 120 * ph) - ph * (60 + hash(i) * 150);
-          const r = 5 + hash(i * 2.9) * 13;
+          const bx = fx + (hash(i * 3.1) - .5) * (70 + 120 * ph);
+          const by = fy + (hash(i * 5.7) - .5) * (60 + 90 * ph) - ph * (40 + hash(i) * 170);
+          const r = 4 + hash(i * 2.9) * 11;
           paint(ellPts(bx, by, r, r * .82, 8), {
             wash: i % 3 ? '#F7D6A0' : '#EFC1B4', fillOp: 150 * (1 - .45 * ph), tex: .45, ink: null,
           });
         }
-        // 手的位置上那一团亮
-        paint(ellPts(hxx, 802, 70 + 60 * brk, 58 + 50 * brk, 14),
+        paint(ellPts(fx, fy, 34 + 34 * brk, 28 + 28 * brk, 12),
               { wash: '#FFE3B0', washOp: 150 * brk * (1 - brk), tex: .6, ink: null });
-        // 飞走的细屑
-        for (let i = 0; i < 34; i++) {
-          const ph = clamp((lt - 9.8 - hash(i) * 1.6) / 2.4);
+        for (let i = 0; i < 20; i++) {
+          const ph = clamp((lt - 9.8 - hash(i) * 1.6) / 2.6);
           if (ph <= 0) continue;
-          const sx = hxx + (hash(i * 6.3) - .5) * 190 + Math.sin(ph * 4 + i) * 24;
-          const sy = 802 + (hash(i * 9.7) - .5) * 130 - ph * (140 + hash(i) * 260);
-          paint(ellPts(sx, sy, 4 + hash(i) * 6, 2.5 + hash(i) * 4, 7, ph * 2),
+          const sx = fx + (hash(i * 6.3) - .5) * 120 + Math.sin(ph * 4 + i) * 22;
+          const sy = fy + (hash(i * 9.7) - .5) * 90 - ph * (140 + hash(i) * 240);
+          paint(ellPts(sx, sy, 3.5 + hash(i) * 5, 2.2 + hash(i) * 3.5, 7, ph * 2),
                 { wash: i % 2 ? '#F7D6A0' : '#F3C0B6', fillOp: 200 * (1 - ph * .55), tex: .3, ink: null });
         }
       }

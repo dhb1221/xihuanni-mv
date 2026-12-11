@@ -1,118 +1,172 @@
 // S1  0:00–0:12.3  雨窗
-// reads：雨在玻璃上流 → 人影站在窗前（背影）→ 左手贴上玻璃，掌印在雾里洇开 → 转身，脸先是空的，然后定了 →
-//        走到门边，把靠着的粉伞提起来。
-// 镜头：玻璃特写 1.62× → 拉到 1.0×（他站在窗前）→ 贴玻璃时微推 → 转身时推进到脸（有效 u≈55）→
-//       拉回全景、摇到门口，看他拿伞。
-// 世界坐标：窗洞 548..1260（玻璃 566..1242 × 146..806，窗台 800..840），桌 1320..1588，门 1608..1872，地面 980。
+// reads：雨打在玻璃上（小珠 + 细拖尾）→ 拉开：他站在窗前 45°、侧身看着外面的雨 → 抬手贴上玻璃，
+//        掌印在雾里洇开 → 转身面对屋子（脸先是空的，然后定成一点决心）→ 走到门边，提起靠在那儿的粉伞。
+// 镜头：玻璃特写 1.72× → 1.0×（房间全貌）→ 贴玻璃时微推 → 转身时推成 1.6×（有效 u≈57）→ 拉回、摇到门口。
+// 世界：窗洞 548..1260（玻璃 566..1242 × 146..806，窗台 830），门 1600..1900，地面 y=1000。
+// 这一镜自己画房间（不再用 roomBody 的 plate）：
+//   · roomBody 里那 8 个 bokeh 用的是大 bleed 的多层椭圆，在深蓝底上会褪成一圈圈灰环 —— 像是霉斑；
+//   · 房间这一镜只出现一次，自己画是平涂、每帧更便宜，也省掉 2800×1500 的烘焙（S1 之前是单帧最贵的镜头）。
 (() => {
   const T0 = 0;
 
-  const GX = 870, GY = 980, GU = 34;      // 他：世界 x / 脚 / 单位（站得比 c02 的小一点，因为要看见整个房间）
-  const ARM = 1.14;                        // 贴玻璃那只手抬到的角度（1.57 = 竖直向上）
+  const GX = 880, GY = 1000, GU = 36;     // 他：世界 x / 脚 / 单位
+  const ARM = 1.15;                       // 贴玻璃那只手（右手）抬到的角度，1.57 = 竖直向上
+  const PR_SQ = .085, PR_DY = -.12;       // 贴玻璃那段 sad 的呼吸量（用来算掌印落点）
 
-  // 手贴到玻璃上的落点：qback + flip，只有近侧那条 L 臂抬起来（根部 4.7u，臂长 2.2u）。
-  // clawd 会把整只身体按 sq 压缩、按 dy 抬起来，所以算落点时要跟着乘 (1+sq*.6) / (1-sq)，
-  // sq/dy 取按玻璃那段的平均值（sad 的呼吸），否则掌印会比手低十几像素。
-  const PR_SQ = .085, PR_DY = -.15;
-  const handX = GX - ((4.7 + .55 * clamp((ARM - .7) / .9)) * GU + 2.2 * GU * Math.cos(ARM)) * (1 + PR_SQ * .6);
-  const handY = GY + PR_DY * GU - (4.5 * GU + 2.2 * GU * Math.sin(ARM)) * (1 - PR_SQ);
+  // view q 的右手指尖，相对 (X, Y) 的偏移。clawd 会把整只身体按 sq 压扁、按 dy 抬起，
+  // 所以算手的位置时也要跟着乘 (1+sq*.6) / (1-sq)，不然掌印会比手高/低十几像素。
+  const handOff = (u, a, sq, dy) => {
+    const k = .55 * clamp((Math.abs(a) - .7) / .9) * u;
+    return [(k + 2.2 * u * Math.cos(a)) * (1 + sq * .6),
+            (-4.5 * u - 2.2 * u * Math.sin(a)) * (1 - sq) + dy * u];
+  };
 
-  // 门边靠着的粉伞：手柄 (1643,812) 正好是他站定后右手的位置（view q，右手根 5u + 臂 2.2u*cos(.2)），
-  // 所以拿伞时只有 rot 在变，手柄一动不动，没有位移跳变。
-  const UMB_X = 1643, UMB_Y = 812, UMB_R = 2.4985;   // 1.42*s*cos(2.4985) = 168 → 伞尖落在地面 980
-  const HAND_R = 5 * GU + 2.2 * GU * Math.cos(.2);   // 右手（view q）离身体中心的水平距离 = 243
+  // 掌印落点 = 他贴上玻璃那一刻的手
+  const hp = handOff(GU, ARM, PR_SQ, PR_DY);
+  const handX = GX + hp[0], handY = GY + hp[1];
+
+  // 门边靠墙的粉伞：伞尖落在地面 y=1000，手柄正好是他伸手能抓到的地方
+  const STOP = 1450;                       // 他走到的位置
+  const UMB_S = 100, UMB_R = .4466;        // 长 1.42*100=142，往门那边斜 25°
+  const gh = handOff(GU, -.45, 0, 0);
+  const UMB_X = STOP + gh[0], UMB_Y = GY + gh[1];
 
   shots([[T0, (t, lt, dur) => {
     // ---------- 镜头 ----------
-    let cx = 900, cy = 370, z = 1.62;
-    if (lt < 3.0) {                                   // 雨打玻璃：贴着看
-      const k = ease(lt / 3);
-      z = lerp(1.62, 1.38, k); cx = lerp(900, 912, k); cy = lerp(370, 400, k);
-    } else if (lt < 5.4) {                            // 拉开：原来他一直站在窗前
-      const k = ease((lt - 3) / 2.4);
-      z = lerp(1.38, 1.0, k); cx = lerp(912, 960, k); cy = lerp(400, 548, k);
-    } else if (lt < 7.6) {                            // settle 在他的背影上
-      const k = ease((lt - 5.4) / 2.2);
-      z = lerp(1.0, 1.05, k); cx = lerp(960, 930, k); cy = lerp(548, 560, k);
-    } else if (lt < 8.9) {                            // 手按上去：轻轻往前推
-      const k = ease((lt - 7.6) / 1.3);
-      z = lerp(1.05, 1.12, k); cx = lerp(930, 940, k); cy = lerp(560, 578, k);
-    } else if (lt < 9.5) {                            // 转身的同时推成特写，让脸占满
-      const k = ease((lt - 8.9) / .6);
-      z = lerp(1.12, 1.62, k); cx = lerp(940, GX, k); cy = lerp(578, 800, k);
-    } else if (lt < 10.35) {                          // 停一下：空脸 → 定了
-      const k = ease((lt - 9.5) / .85);
-      z = lerp(1.62, 1.60, k); cx = lerp(GX, GX + 4, k); cy = lerp(800, 797, k);
-    } else if (lt < 11.45) {                          // 拉回去，跟着他往门走
-      const k = ease((lt - 10.35) / 1.1);
-      z = lerp(1.60, 1.05, k); cx = lerp(GX + 4, 1230, k); cy = lerp(797, 612, k);
-    } else {                                          // 停在门口，看他拿伞
-      const k = ease((lt - 11.45) / .85);
-      z = lerp(1.05, 1.0, k); cx = lerp(1230, 1400, k); cy = lerp(612, 630, k);
+    let cx = 905, cy = 470, z = 1.66;
+    if (lt < 2.6) {                                  // 雨打在玻璃上：贴着看
+      z = 1.72; cx = 905; cy = 470;
+    } else if (lt < 5.4) {                           // 拉开：原来他一直站在窗前
+      const k = ease((lt - 2.6) / 2.8);
+      z = lerp(1.66, 1.0, k); cx = lerp(905, 960, k); cy = lerp(470, 580, k);
+    } else if (lt < 7.2) {                           // settle 在他身上
+      const k = ease((lt - 5.4) / 1.8);
+      z = lerp(1.0, 1.12, k); cx = lerp(960, 940, k); cy = lerp(580, 650, k);
+    } else if (lt < 8.6) {                           // 手按上去：轻轻往前推
+      const k = ease((lt - 7.2) / 1.4);
+      z = lerp(1.12, 1.2, k); cx = 940; cy = lerp(650, 690, k);
+    } else if (lt < 9.6) {                           // 转身的同时推成近景，让脸占住
+      const k = ease((lt - 8.6) / 1.0);
+      z = lerp(1.2, 1.55, k); cx = lerp(940, 900, k); cy = lerp(690, 800, k);
+    } else if (lt < 10.5) {                          // 停一下：空脸 → 定了
+      const k = ease((lt - 9.6) / .9);
+      z = 1.6; cx = lerp(900, 896, k); cy = 797;
+    } else if (lt < 11.6) {                          // 拉回去，跟着他往门走
+      const k = ease((lt - 10.5) / 1.1);
+      z = lerp(1.6, 1.02, k); cx = lerp(896, 1330, k); cy = lerp(797, 655, k);
+    } else {                                         // 停在门口，看他拿伞
+      const k = ease((lt - 11.6) / .7);
+      z = lerp(1.02, 1.0, k); cx = lerp(1330, 1400, k); cy = lerp(655, 645, k);
     }
     camBegin(cx, cy, z);
 
-    // ---------- 房间 ----------
-    if (!plate('room', -200, -200, 2800, 1500, () => roomBody())) roomBody();
-    roomLights(t);
-    roomItems(t);
-    glassRain(t, 566, 146, 1242, 806);
+    // ---------- 房间（平涂，便宜）----------
+    paint(rectPts(-300, -200, 2520, 800), { fill: '#221C30', ink: null });      // 墙
+    paint(rectPts(-300, 542, 2520, 40), { fill: '#2E2740', ink: null });        // 踢脚
+    paint(rectPts(-300, 580, 2520, 620), { fill: '#2A2333', ink: null });       // 地板
+    for (let i = 0; i < 4; i++) pen([[-240, 668 + i * 116], [2220, 668 + i * 116]], 1.6, '#231D2C', 'inkfine', .2);
 
-    // 玻璃上一块早先呼的雾，慢慢洇开、再散掉（在他右上方，不挡人）
-    const fogK = clamp((lt - 3.2) / 2.2) * clamp((11.6 - lt) / 3.4);
-    if (fogK > .01) {
-      blob(1132, 626, 74 + 9 * (lt - 3.2), 88, '#BFD4E6', 6 + 10 * fogK, 18, .15);
-      blob(1116, 664, 24, 20, '#CFE0EC', 6 * fogK, 12, .1);
+    // ---------- 窗 ----------
+    paint(rectPts(548, 128, 712, 700), { fill: '#0A1220', ink: null });         // 窗洞
+    paint(rectPts(566, 146, 676, 664), { fill: '#16243C', ink: null });         // 玻璃
+    glow(1150, 706, 210, XC.lamp, .15);                                         // 街对面的一盏暖灯
+    glow(742, 620, 140, XC.winCool, .07);
+    paint(rectPts(566, 606, 676, 200), { fill: '#33425E', fillOp: 70, tex: .12, ink: null });   // 玻璃下层的水雾
+
+    // 玻璃上的雨：小珠子 + 六道细拖尾（只画在玻璃里，多而轻）
+    for (let i = 0; i < 34; i++) {
+      const gx = 578 + hash(i * 3.1 + 1) * 652;
+      const gy = 156 + frac(hash(i * 7.3 + 3) * 1.7) * 636;
+      const r = .85 + hash(i * 5.7) * 1.5;
+      pen(ellPts(gx, gy, r, r * 1.15, 6, 0, 0), 1.0, '#A7C0D8', 'inkfine', .3);
+    }
+    for (let i = 0; i < 6; i++) {
+      const gx = 606 + hash(i * 2.7 + 5) * 600;
+      const sp = 84 + hash(i * 4.3) * 70;
+      const gy = 160 + frac(hash(i * 9.1) * 2.3 + t * .1) * (610 - sp);
+      pen([[gx, gy], [gx + 1.6, gy + sp]], 1.2, '#AFC7DC', 'inkfine', .35);
+      pen(ellPts(gx + 1.6, gy + sp, 2.0, 2.4, 6, 0, 0), 1.1, '#DCEAF2', 'inkfine', .2);
     }
 
-    // 手掌印：正好落在手的落点上（画在他之前——他在玻璃前面，印在玻璃上）
-    if (lt > 7.35 && lt < 11.4) {
-      const k = clamp((lt - 7.35) / .55) * clamp((11.4 - lt) / 1.8);
-      blob(handX, handY + 4, 32, 36, '#CFE0EC', 14 * k, 16, .1);              // 掌
-      for (let i = 0; i < 3; i++) {                                           // 三根指头
-        blob(handX - 22 + i * 22, handY - 24 - Math.abs(i - 1) * 5, 10, 25, '#D6E4EE', 11 * k, 12, .1);
+    // 掌印：画在他之前（他在玻璃前面），印在玻璃的雾上
+    if (lt > 7.6 && lt < 11.4) {
+      const k = clamp((lt - 7.6) / .5) * clamp((11.4 - lt) / 2.2);
+      blob(handX, handY + 3, 30, 34, '#CFE0EC', 13 * k, 14, .08);
+      for (let i = 0; i < 3; i++) {
+        blob(handX - 20 + i * 20, handY - 26 - Math.abs(i - 1) * 5, 9, 22, '#D6E4EE', 10 * k, 10, .08);
       }
-      blob(handX - 2, handY + 54, 9, 24, '#CFE0EC', 7 * k, 10, .1);           // 往下抹的一道
+      blob(handX - 1, handY + 52, 8, 26, '#CFE0EC', 7 * k, 10, .08);
     }
+
+    // 窗框与窗台
+    paint(rectPts(536, 116, 736, 22), { fill: '#4A3F58', ink: null });
+    paint(rectPts(536, 804, 736, 26), { fill: '#4A3F58', ink: null });
+    paint(rectPts(536, 116, 22, 714), { fill: '#4A3F58', ink: null });
+    paint(rectPts(1250, 116, 22, 714), { fill: '#4A3F58', ink: null });
+    paint(rectPts(898, 146, 8, 658), { fill: '#443A52', ink: null });
+    paint(rectPts(566, 464, 676, 8), { fill: '#443A52', ink: null });
+    paint(rectPts(516, 830, 776, 24), { fill: '#3A3350', ink: null });
+    paint(rectPts(516, 854, 776, 12), { fill: '#2C2740', ink: null });
+    // 窗帘
+    paint([[470, 96], [548, 128], [560, 812], [462, 844]], { fill: '#4A3242', ink: PAL.ink, sw: 2.2 });
+    paint([[1338, 96], [1260, 128], [1248, 812], [1346, 844]], { fill: '#4A3242', ink: PAL.ink, sw: 2.2 });
+
+    // ---------- 家具 ----------
+    paint(rectPts(-150, 748, 470, 160), { fill: '#3B2E42', ink: PAL.ink, sw: 2.4 });       // 床
+    paint(rectPts(-150, 704, 216, 60), { fill: '#5A4A58', ink: PAL.ink, sw: 2 });          // 枕头
+    paint([[116, 714], [336, 748], [322, 900], [92, 900]], { fill: '#6B3F4A', ink: PAL.ink, sw: 2 });  // 毯子
+    pen([[244, 640], [244, 1008]], 7, '#4A3F58', 'ink', 0);                                // 落地灯
+    paint([[196, 640], [296, 640], [276, 562], [216, 562]], { fill: '#F0AE62', ink: PAL.ink, sw: 2.4 });
+    pen([[196, 1008], [296, 1008]], 6, '#3A3350', 'ink', 0);
+    glow(246, 596, 320, XC.lamp, .28);
+    paint(rectPts(1600, 262, 300, 738), { fill: '#1A2135', ink: PAL.ink, sw: 2.4 });       // 门
+    paint(rectPts(1624, 288, 252, 292), { fill: '#141A2C', ink: PAL.ink, sw: 1.8 });
+    paint(rectPts(1624, 618, 252, 344), { fill: '#141A2C', ink: PAL.ink, sw: 1.8 });
+    paint(ellPts(1854, 660, 7, 9, 10), { fill: '#E8C88A', ink: PAL.ink, sw: 1.2 });
+    paint(ellPts(900, 1058, 380, 64, 28), { fill: '#33283E', ink: null });                 // 地毯
+    // 窗台上的小东西：杯子 + 一只耳机
+    paint(rrPts(586, 790, 34, 40, 6), { fill: '#6E4A48', ink: PAL.ink, sw: 1.8 });
+    pen([[620, 798], [634, 810], [620, 822]], 2.2, PAL.ink, 'ink', .4);
+    pen([[1120, 812], [1156, 828], [1194, 812]], 1.6, '#EFE4D0', 'inkfine', .4);
+    paint(ellPts(1120, 812, 7, 9, 10), { fill: '#3A3440', ink: PAL.ink, sw: 1.2 });
+    paint(ellPts(1194, 812, 7, 9, 10), { fill: '#3A3440', ink: PAL.ink, sw: 1.2 });
 
     // ---------- 他 ----------
-    const st = stroll(t, 10.30, 11.36, GX, 1400, GU);
-    const hx = lt < 10.30 ? GX : st.x;
+    const st = stroll(t, 10.42, 11.6, GX, STOP, GU);
+    const hx = lt < 10.42 ? GX : st.x;
+    const reach = ease(seg(lt, 6.9, 7.9));
     let pose;
-    if (lt < 9.0) {
-      // 背影：左手从身侧慢慢抬起来贴上玻璃，肩一沉
-      const reach = ease(seg(lt, 6.35, 7.45));
-      pose = { view: 'qback', flip: true, aL: lerp(-.72, ARM, reach),
-               dy: -.10 - .10 * Math.abs(Math.sin(bpOf(t) * Math.PI)) };
-    } else if (lt < 9.72) {
-      pose = Object.assign(turn(t, 9.0, 9.72, .625, 1.0),
-                           { aL: lerp(ARM, .2, ease(seg(lt, 9.0, 9.5))) });
-    } else if (lt < 10.30) {
-      pose = { view: 'front', flip: false, aL: .2 };
-    } else if (lt < 10.62) {
-      // 转身往门口：front → q，再迈步
-      const sw = Math.sin(bpOf(t) * Math.PI) * ease(seg(lt, 10.30, 10.85));
-      pose = Object.assign({}, st, turn(t, 10.30, 10.60, 1.0, 1.125), { aL: .2 + .45 * sw, aR: .2 - .3 * sw });
-    } else if (lt < 11.36) {
-      const sw = Math.sin(bpOf(t) * Math.PI) * ease(seg(lt, 10.30, 10.85));
-      pose = Object.assign({}, st, { view: 'q', flip: false, aL: .2 + .45 * sw, aR: .2 - .3 * sw });
+    if (lt < 8.7) {
+      // 站在窗前 45°：看着外面的雨，右手慢慢抬起来贴上玻璃
+      pose = { view: 'q', flip: false, aR: lerp(-.55, ARM, reach), aL: .12 + .05 * Math.sin(bpOf(t) * Math.PI),
+               dy: -.08 - .05 * reach };
+    } else if (lt < 9.55) {
+      // 转身：q → front，手从玻璃上收回来
+      const k = ease(seg(lt, 8.7, 9.55));
+      pose = Object.assign(turn(t, 8.7, 9.55, .125, 0), { aR: lerp(ARM, -.2, k), aL: lerp(.12, .2, k) });
+    } else if (lt < 10.42) {
+      pose = { view: 'front', flip: false, aR: -.2, aL: .2, dy: -.05 };
+    } else if (lt < 11.55) {
+      const sw = Math.sin(bpOf(t) * Math.PI) * ease(seg(lt, 10.42, 10.9));
+      pose = Object.assign({}, st, { view: 'q', flip: false, aL: .2 + .35 * sw, aR: .2 - .25 * sw });
+    } else if (lt < 12.06) {
+      pose = { view: 'q', flip: false, aL: .2, aR: lerp(.2, -.45, ease(seg(lt, 11.55, 12.0))) };
     } else {
-      pose = Object.assign({}, st, { view: 'q', flip: false, aL: .45, aR: .2 });   // 站定，右手在伞柄上
+      pose = { view: 'q', flip: false, aL: .26, aR: lerp(-.45, .5, ease(seg(lt, 12.06, 12.3))) };
     }
-    // 情绪用 emotions 演：转身后先是空（sad），10.0 才定下来（determined）。
-    // 颜色交回 him（night 光），不然 emotions 的 tint 会在换情绪的瞬间变色pop。
-    const face = emotions(t, [[0, 'sad', { emote: null }], [10.0, 'determined', { emote: null }]]);
+    // 情绪用 emotions 演（不许硬换 emo）：站在窗前是空的（sad），转身后 8.7 定成 determined。
+    // 颜色交回 him（night 光），不然 emotions 的 tint 会在换情绪的瞬间把整只人变蓝。
+    const face = emotions(t, [[0, 'sad', { emote: null }], [8.7, 'determined', { emote: null }]]);
     delete face.col; delete face.dk; delete face.lt;
     face.tint = null; face.tintK = 0;
     him(hx, GY, GU, t, { light: 'night', face, pose });
 
-    // ---------- 粉伞（门边）----------
-    // 11.34 他走到，抓住手柄；11.82 提起来。手柄钉在右手位置，只有角度在变。
-    const grab = clamp((lt - 11.34) / .48);
-    const rot = lerp(UMB_R, .2, backOut(ease(grab)));
-    const ux = lerp(UMB_X, st.x + HAND_R, ease(grab));
-    const uy = lerp(UMB_Y, UMB_Y + (st.dy || 0) * GU, ease(grab));
-    umbrellaClosed(t, ux, uy, 148, rot, XC.pink);
+    // ---------- 门边靠墙的粉伞 ----------
+    const grab = ease(seg(lt, 11.9, 12.06));
+    const lift = ease(seg(lt, 12.06, 12.3));
+    const go = handOff(GU, pose.aR ?? .2, face.sq || 0, pose.dy ?? 0);
+    umbrellaClosed(t, lerp(UMB_X, hx + go[0], grab), lerp(UMB_Y, GY + go[1], grab),
+      UMB_S, lerp(UMB_R, .18, lift), XC.pink);
 
     camEnd();
 

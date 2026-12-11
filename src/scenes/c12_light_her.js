@@ -10,11 +10,12 @@
   const UX = 30;                     // 人物单位：一个镜头里不变，靠近靠摄影机推
   const HIM_X = 1135, HER_X = 1435;  // 两人相距 300（正好一个手臂 + 一个身体），他的手刚好够到她的脸
   const HIP_X = HIM_X + 4.9 * UX, HIP_Y = G - 4.5 * UX;   // 他的肩（手臂枢轴）≈ (1282, 845)
-  const ARM = 2.2 * UX;                                   // 手臂长 ≈ 66
-  const A_CHEEK = -.30;              // 手臂角度：贴她脸颊
-  const A_JOIN = -1.00;              // 手臂角度：落到她手边牵手
-  const JOIN_X = HIP_X + ARM * Math.cos(A_JOIN);
-  const JOIN_Y = HIP_Y - ARM * Math.sin(A_JOIN);
+  // 手的位置直接给世界坐标，不再跟 clawd 的手臂角度算（否则引擎画的手臂 + 我画的手掌会叠成“木槌”）
+  // 她的脸中心≈1390、眼≈800、嘴≈851：手掌放 (1348, 830)，在眼睛底下 30、嘴左边 42，两样都不挡
+  const CHEEK_X = HER_X - 2.90 * UX, CHEEK_Y = G - 5.00 * UX;
+  const JOIN_X = HER_X - 3.55 * UX, JOIN_Y = G - 3.20 * UX;
+  const A_DOWN = -1.32;              // 手臂自然下垂（抬手的动作我自己画，只让肩稍微动一下）
+  const A_REACH = -1.02;             // 伸手时肩端抬一点
 
   // 摄影机关键帧：一条连续的曲线，段和段之间不跳
   function kf1(lt, pts) {
@@ -29,32 +30,31 @@
   }
 
   // ---------------- 他的手：贴在她脸上（画在她之后，才压得住她的脸） ----------------
-  function handOnCheek(px, py, u, k) {
+  function handOnCheek(px, py, u, k, sx, sy) {
     if (k <= .06) return;
-    const r = u * .80 * (.60 + .40 * k);
-    // 前臂：从她身体边缘伸过来，掌心才不会看着悬空
-    if (k > .30) {
-      paint(ribbon([[px - u * 2.30, py + u * .66], [px - u * 1.50, py + u * .40], [px - u * .55, py + u * .12]],
-                   u * .50, u * .42),
-            { wash: '#C1846F', washOp: 235 * clamp(k * 2), fill: '#AE6A52', fillOp: 70 * clamp(k * 2),
-              tex: .3, ink: '#4A2A22', sw: 1.4, br: 'ink', curv: .6 });
-    }
-    paint(ellPts(px, py, r * .92, r, 12, .3 + k, -.2),
-          { wash: '#C98F72', washOp: 235 * clamp(k * 2), fill: '#AE6A52', fillOp: 90 * clamp(k * 2),
-            tex: .3, ink: '#4A2A22', sw: 1.7, br: 'ink', curv: .7 });
-    // 四指顺着她的脸颊弯上去
+    const g = .62 + .38 * clamp(k);
+    // 整条前臂：肩端 → 肘 → 手背，一段渐细的带子（不是"细棍 + 圆球"，那就成木槌了）
+    const elx = lerp(sx, px, .52) + u * .10, ely = lerp(sy, py, .52) + u * .55;
+    paint(ribbon([[sx, sy], [elx, ely], [px - u * .24, py + u * .22]], u * .62, u * .44),
+          { wash: '#C1846F', washOp: 245 * clamp(k * 2), fill: '#AE6A52', fillOp: 60 * clamp(k * 2),
+            tex: .28, ink: '#4A2A22', sw: 1.5, br: 'ink', curv: .5 });
+    // 手掌：斜着贴在她的颧骨上
+    paint(ellPts(px, py, u * .60 * g, u * .46 * g, 12, .5, -.42),
+          { wash: '#C98F72', washOp: 240 * clamp(k * 2), fill: '#AE6A52', fillOp: 90 * clamp(k * 2),
+            tex: .28, ink: '#4A2A22', sw: 1.5, br: 'ink', curv: .7 });
+    // 四指：顺着她的脸颊向右上散开，指间留缝 —— 这一下要读成"手在摸她的脸"
+    const FA = [-.62, -.26, .10, .44], FL = [.42, .56, .52, .38];
     for (let i = 0; i < 4; i++) {
-      const a = -.85 + i * .40;
-      const bx = px + Math.cos(a) * r * .66, by = py + Math.sin(a) * r * .66;
-      const L = u * (.46 - i * .05) * k;
+      const a = FA[i], l = u * FL[i] * g;
+      const bx = px + Math.cos(a) * u * .42, by = py + Math.sin(a) * u * .34;
       pen([[bx, by],
-           [bx + Math.cos(a) * L * .6, by + Math.sin(a) * L * .6],
-           [bx + Math.cos(a + .5) * L, by + Math.sin(a + .5) * L]],
-          u * .13, '#AE6A52', 'ink', .9);
+           [bx + Math.cos(a - .20) * l * .55, by + Math.sin(a - .20) * l * .55],
+           [bx + Math.cos(a + .16) * l, by + Math.sin(a + .16) * l]],
+          u * .12, '#AE6A52', 'ink', .9);
     }
-    // 拇指
-    pen([[px + r * .5, py - r * .5], [px + r * .95, py - r * .1], [px + r * .85, py + r * .4]],
-        u * .15, '#AE6A52', 'ink', .9);
+    // 拇指：压在她的下颌边上
+    pen([[px - u * .34, py + u * .18], [px - u * .52, py + u * .44], [px - u * .40, py + u * .66]],
+        u * .145, '#C1846F', 'ink', .9);
   }
 
   // ---------------- 扣在一起的手 ----------------
@@ -83,12 +83,14 @@
 
   shots([[T0, (t, lt, dur) => {
     // ---------------- 摄影机 ----------------
-    const cx = kf1(lt, [[0, 1288], [3.4, 1296], [6.6, 1304], [9.4, 1316], [12.8, 1338],
-                        [15.2, 1342], [18.4, 1308], [20.2, 1306], [23.5, 1294]]);
-    const cy = kf1(lt, [[0, 704], [3.4, 712], [6.6, 758], [9.4, 782], [12.8, 800],
-                        [15.2, 802], [18.4, 784], [20.2, 786], [23.5, 816]]);
-    const z  = kf1(lt, [[0, 1.05], [3.4, 1.09], [6.6, 1.22], [9.4, 1.36], [12.8, 1.94],
-                        [15.2, 1.98], [18.4, 1.36], [20.2, 1.34], [23.5, 1.13]]);
+    // 构图：两个人整体偏左，右边留给路灯和它的光锥（灯头要在画里，所以 z 压到 1.02）
+    const cxShift = kf1(lt, [[0, 120], [9.4, 120], [12.8, 74], [15.2, 72], [18.4, 104], [23.5, 112]]);
+    const cx = cxShift + kf1(lt, [[0, 1288], [3.4, 1296], [6.6, 1304], [9.4, 1316], [12.8, 1338],
+                                  [15.2, 1342], [18.4, 1308], [20.2, 1306], [23.5, 1294]]);
+    const cy = kf1(lt, [[0, 712], [3.4, 716], [6.6, 726], [9.4, 764], [12.8, 800],
+                        [15.2, 802], [18.4, 786], [20.2, 788], [23.5, 816]]);
+    const z  = kf1(lt, [[0, 1.02], [3.4, 1.04], [6.6, 1.10], [9.4, 1.28], [12.8, 1.62],
+                        [15.2, 1.64], [18.4, 1.32], [20.2, 1.30], [23.5, 1.10]]);
     camBegin(cx, cy, z);
 
     // ---------------- 世界：天亮前，整条街只剩灯的光 ----------------
@@ -162,9 +164,9 @@
     const raiseK = ease(seg(lt, 12.5, 13.7));   // 手抬起来
     const slideK = ease(seg(lt, 15.5, 16.7));   // 手从脸滑到牵手
     const dropK = ease(seg(lt, 20.7, 22.2));    // 手放下
-    let aR = lerp(-1.35, A_CHEEK, raiseK);
-    aR = lerp(aR, A_JOIN, slideK);
-    aR = lerp(aR, -1.30, dropK);
+    // 引擎画的手臂只跟着肩动一点点；真正的手臂+手由我自己画（两条叠一起会变“木槌”）
+    let aR = lerp(A_DOWN, A_REACH, raiseK * (1 - dropK));
+    aR = lerp(aR, A_DOWN, slideK);
 
     let hEyes = 'look', hMouth = 'flat', hLookX = .3, hLookY = .45, hBlush = .1, hEmo = 'hopeful', hSq = 0;
     if (lt < 3.4) { hEyes = 'sad'; hMouth = 'flat'; hLookX = .15; hLookY = .5; }
@@ -217,15 +219,16 @@
         glow(HER_X, 830, 200 + 210 * born, '#FFEAC4', .55 * born);
         flash(.28 * born, '#FFF2DC');
       }
+      // 路灯的暖光落在她脸上（glow 是加色，不会把皮肤调绿）
+      const warmF = clamp(seg(lt, 6.0, 9.4)) * (1 - clamp(seg(lt, 18.6, 20.2)));
+      if (warmF > 0) glow(herX - 1.0 * UX, G - 6.0 * UX, 120 + 70 * warmF, '#FFD7A2', .13 * warmF);
     }
 
     // ---------------- 他的手：贴脸 → 滑下来 → 扣在一起 ----------------
     if (lt >= 12.4 && lt < 20.9) {
-      const tipX = HIP_X + ARM * Math.cos(aR);
-      const tipY = HIP_Y - ARM * Math.sin(aR);
       const cheek = ease(seg(lt, 12.9, 13.8));
       const hold = ease(seg(lt, 16.1, 17.0));
-      if (lt < 17.4) handOnCheek(tipX + UX * .20, tipY + UX * .02, UX, cheek * (1 - hold));
+      if (lt < 17.4) handOnCheek(CHEEK_X, CHEEK_Y, UX, cheek * (1 - hold), HIP_X, HIP_Y);
       if (lt >= 16.65) handJoin(JOIN_X, JOIN_Y, UX, hold, herEdge);
     }
 

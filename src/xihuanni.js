@@ -534,6 +534,20 @@ function himClothes(u, sw, o, gold) {
   const coatDk = gold ? '#8A6040' : '#1E2838';
   const scarf = gold ? '#E8C9A8' : '#A8434E';
   const scarfDk = mixCol(scarf, '#3A1218', .4);
+  // 外套主体：整块覆盖 -4.8u 以下的躯干（脸在 -5u 以上，不会被盖）
+  paint(rectPts(-4.78 * u, -4.8 * u, 9.56 * u, 2.55 * u, u * .04), { wash: coat, fill: coatDk, fillOp: 26, tex: .45, ink: PAL.ink, sw: sw * .7 });
+  // 头发：头顶一层（停在眼睛上方 -7.1u），加两侧鬓角——没有这层他就是一块木板
+  const hair = gold ? '#4A3228' : '#241E22';
+  paint([[-4.9 * u, -7.15 * u], [-3.2 * u, -7.7 * u], [0, -7.9 * u], [3.2 * u, -7.7 * u], [4.9 * u, -7.15 * u],
+         [4.2 * u, -7.4 * u], [0, -7.55 * u], [-4.2 * u, -7.4 * u]], { wash: hair, tex: .35, ink: PAL.ink, sw: sw * .6 });
+  for (const sx of [-1, 1]) paint([[sx * 4.75 * u, -7.3 * u], [sx * 5.05 * u, -6.6 * u], [sx * 4.85 * u, -5.3 * u], [sx * 4.55 * u, -5.5 * u], [sx * 4.5 * u, -6.8 * u]],
+    { wash: hair, tex: .35, ink: PAL.ink, sw: sw * .55 });
+  // 门襟与扣子
+  pen([[0, -4.7 * u], [.18 * u, -3.9 * u], [0, -2.3 * u]], sw * .5, coatDk, 'ink', .3);
+  for (let i = 0; i < 3; i++) paint(ellPts(-.22 * u, (-4.35 + i * .55) * u, .13 * u, .13 * u, 8), { wash: gold ? '#8A6444' : '#C9A06E', tex: .2, ink: null });
+  // 领口 V
+  paint([[-2.2 * u, -4.9 * u], [0, -4.2 * u], [2.2 * u, -4.9 * u], [1.4 * u, -4.98 * u], [0, -4.5 * u], [-1.4 * u, -4.98 * u]],
+    { wash: gold ? '#FFF3DE' : '#C9BBA8', tex: .25, ink: PAL.ink, sw: sw * .55 });
   // 外套下摆（腿上方的一条深色）
   paint([[-4.7 * u, -3.3 * u], [-2.4 * u, -3.15 * u], [0, -3.3 * u], [2.6 * u, -3.15 * u], [4.7 * u, -3.3 * u], [4.6 * u, -2.3 * u], [0, -2.25 * u], [-4.6 * u, -2.3 * u]],
     { wash: coatDk, fill: coat, fillOp: 70, tex: .4, ink: PAL.ink, sw: sw * .65 });

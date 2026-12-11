@@ -2,32 +2,35 @@
 // 歌词：满带理想的我曾经多冲动 / 屡怨与她相爱难有自由 / 愿你此刻可会知 / 是我衷心的说声
 // 一个事件：她伸手拉他，他甩开——从那一秒起，金色开始下雨。
 // reads：① 金色黄昏，两个人并排往她家走（中间已经隔着一个身位） ② 门口她转身伸手拉他
-//        ③ 他甩开，说了重话 ④ 金色开始下雨 ⑤ 她把伞递到他胸前 ⑥ 他推开伞，走进雨里
+//        ③ 他甩开，她的手停在半空 ④ 金色开始下雨 ⑤ 她把伞递到他胸前 ⑥ 他推开伞，走进雨里
 //        ⑦ 他回头看她 ⑧ 她一个人撑开伞，低下头哭
+// 走位要点：两个人相隔 500（=14.7u），各自的手臂横伸出去正好在中间碰上；
+//           少一点就会叠成一个箱子，多一点就碰不到。
 (() => {
   const T0 = 86.23;
-  const HERX = 200, HIMX = 530, GAIT = 330;
+  const HERX = 130, HIMX = 630, GAIT = 500;
+  const U = 34;
 
   shots([[T0, (t, lt, dur) => {
     const coldK = ease(seg(lt, 5.8, 14.0));   // 金色一路褪成冷色（不是纯蓝，是回忆里的雨）
     const rainK = clamp(seg(lt, 5.6, 8.2));
 
-    // ---------- 相机：全程连续，只有一次跟着他回头摇回她 ----------
-    const e1 = ease(seg(lt, 0, 3.6));
-    const e2 = ease(seg(lt, 3.6, 9.0));
-    const e3 = ease(seg(lt, 9.0, 12.6));
-    const e4 = ease(seg(lt, 12.6, 15.0));
-    const e5 = ease(seg(lt, 15.0, dur));
-    const cx = 640 - 170 * e1 - 15 * e2 + 45 * e3 - 200 * e4 - 38 * e5;
-    const cy = 700 - 10 * e2 + 10 * e3;
-    const z = 1.30 + .16 * e2 - .16 * e3 + .42 * e4 + .26 * e5;
+    // ---------- 相机：全程连续 ----------
+    const e1 = ease(seg(lt, 0, 3.6));      // 跟着走
+    const e2 = ease(seg(lt, 3.6, 6.2));    // 推近到手和脸
+    const e3 = ease(seg(lt, 6.2, 9.2));    // 停住
+    const e4 = ease(seg(lt, 9.2, 12.4));   // 跟着他走开，退一点
+    const e5 = ease(seg(lt, 12.4, dur));   // 摇回她，推近
+    const cx = 660 - 270 * e1 - 10 * e2 + 90 * e4 - 170 * e5;
+    const cy = 700 - 8 * e2 + 10 * e5;
+    const z = 1.30 + .32 * e2 - .22 * e4 + .45 * e5;
     camBegin(cx, cy, z);
 
     // ---------- 世界 ----------
     if (!plate('street:gold', -140, -140, 2220, 1360, () => streetBody('gold'))) streetBody('gold');
     streetLights(t, 'gold');
     doorDetail(t, 'gold', { open: false });
-    if (coldK < .95) goldDust(t, Math.round(24 * (1 - coldK)));
+    if (coldK < .95) goldDust(t, Math.round(22 * (1 - coldK)));
 
     // ---------- 走位 ----------
     const walkK = ease(seg(lt, 0, 3.4));
@@ -35,7 +38,7 @@
     const herX = lerp(560, HERX, walkK);
     const himX = herX + GAIT;
     const walking = lt < 3.42;
-    // 她 3.6 转身面对他；14.5 又转回去面对家门（不再看他）
+    // 她 3.6 转身面对他；14.5 又转回去面对家门
     const tr1 = clamp(seg(lt, 3.6, 4.15)) * Math.PI;
     const tr2 = clamp(seg(lt, 14.5, 15.0)) * Math.PI;
     const herFlip = lt < 14.5 ? (tr1 <= Math.PI / 2) : (tr2 > Math.PI / 2);
@@ -47,106 +50,109 @@
     const himSX = Math.max(.12, Math.abs(Math.cos(lt < 11.8 ? th1 : th2)));
 
     // ---------- 事件 ----------
-    const reach = clamp(seg(lt, 4.5, 5.0));            // 她伸手
-    const away = clamp(seg(lt, 5.5, 5.95));            // 他甩开
-    const offer = clamp(seg(lt, 6.3, 7.4));            // 她递伞
-    const pushed = clamp(seg(lt, 8.1, 8.6));           // 他推开
+    const reach = clamp(seg(lt, 4.2, 4.9));            // 她伸手
+    const away = clamp(seg(lt, 5.6, 6.1));             // 他甩开
+    const hang = 1 - clamp(seg(lt, 6.2, 6.8));         // 她的手停在半空，然后才放下
+    const offer = clamp(seg(lt, 6.5, 7.5));            // 她递伞
+    const pushed = clamp(seg(lt, 8.1, 8.7));           // 他推开
     const leave = clamp(seg(lt, 9.1, 11.8));           // 他走进雨
     const opened = clamp(seg(lt, 14.6, 15.6));         // 她撑开伞
     const hug = clamp(seg(lt, 15.8, 17.0));
+    const shove = clamp(seg(lt, 7.9, 8.25)) * (1 - clamp(seg(lt, 8.45, 8.95)));  // 他伸手把伞推开
 
-    const walkOffX = lerp(HIMX, 800, ease(leave));
+    const walkOffX = lerp(HIMX, 950, ease(leave));
     const hx = lt < 9.1 ? himX : walkOffX;
 
     // ---------- 她 ----------
-    const herEmo = lt < 4.4 ? 'happy' : lt < 5.5 ? 'hopeful' : lt < 8.1 ? 'sad' : 'cry';
-    her(herX, 980, 34, t, {
+    const herEmo = lt < 4.4 ? 'happy' : lt < 5.6 ? 'hopeful' : lt < 8.1 ? 'sad' : 'cry';
+    her(herX, 980, U, t, {
       light: 'gold',
       emo: herEmo,
       pose: {
         view: 'q', flip: herFlip, sx: herSX,
         walk: walking ? walkA : null,
-        dy: walking ? -Math.abs(Math.sin(walkA * Math.PI)) * .3 : 0,
+        dy: walking ? -Math.abs(Math.sin(walkA * Math.PI)) * .3 : .02 * hug,
         rot: -.02 * hug + .01 * Math.sin(t * TAU * .4),
+        // 她那只手（朝他那边）：抬起来拉住他 → 停在半空 → 收回来
+        aR: lerp(lerp(lerp(-.75, -.02, reach), -.55, away * hang), -.9 + .05 * hug, ease(seg(lt, 8.6, 9.4))),
+        // 到结尾撑伞：手要抬到伞柄那里
         aL: herEmo === 'cry'
-          ? lerp(.85 + .12 * Math.sin(t * TAU * 3.1), .9, ease(clamp(seg(lt, 13.3, 14.6))))
-          : -.55,
-        aR: lerp(lerp(-.7, .2, ease(reach)), -.32, ease(away)),
+          ? lerp(-.6, .85, ease(clamp(seg(lt, 13.4, 14.8)))) + .06 * Math.sin(t * TAU * 2.4)
+          : -.62,
       },
       face: {
         emote: null,
         lookX: lt < 4.4 ? .35 : (lt < 6 ? .5 : .1),
-        lookY: lt < 4.4 ? .1 : (lt < 6 ? -.05 : .55 + .1 * hug),
+        lookY: lt < 4.4 ? .1 : (lt < 6 ? -.05 : .5 + .1 * hug),
         mouth: lt < 4.4 ? 'smile' : lt < 8.1 ? 'wobble' : 'wail',
-        eyes: lt < 4.4 ? 'happy' : lt < 5.5 ? 'shine' : lt < 8.1 ? 'teary' : 'cry',
+        eyes: lt < 4.4 ? 'happy' : lt < 5.6 ? 'shine' : lt < 8.1 ? 'teary' : 'cry',
         blush: lt < 4.4 ? .35 : 0,
         squint: lt > 8.1 ? .45 : 0,
       },
     });
 
     // ---------- 他 ----------
-    him(hx, 980, 34, t, {
+    him(hx, 980, U, t, {
       light: 'gold',
-      emo: lt < 5.6 ? 'bored' : lt < 9.0 ? 'angry' : 'sad',
+      emo: lt < 5.2 ? 'bored' : lt < 9.0 ? 'angry' : 'sad',
       pose: {
         view: 'q', flip: himFlip, sx: himSX,
         walk: lt < 9.1 ? (walking ? walkA : null) : (leave < .98 ? 3.2 * leave : null),
         dy: (lt < 4.4 && walking) ? -Math.abs(Math.sin(walkA * Math.PI)) * .3 : 0,
-        rot: .02 + .05 * away - .03 * reach,
-        aL: -.6 + .5 * ease(pushed),
-        aR: lerp(lerp(-.8, .12, ease(reach)), -.8, ease(away)),   // 她拉住的那只手
-        dx: .1 * Math.sin(t * TAU * 16) * (away > 0 && away < 1 ? 1 : 0),
+        rot: .02 + .07 * away - .03 * reach,
+        // 他那只手也伸出去（她要拉的就是这只），被拉住，然后再抽走
+        aR: lerp(lerp(lerp(-.85, -.02, ease(seg(lt, 3.9, 4.4))), -1.3, ease(away)), -.45, ease(shove)),
+        aL: -.62 + .45 * ease(pushed),
+        dx: .22 * ease(away) + .1 * Math.sin(t * TAU * 16) * (away > 0 && away < 1 ? 1 : 0),
       },
       face: {
         emote: null,
         lookX: lt < 5.6 ? .5 : lt < 9.0 ? -.35 : (lt < 12.4 ? .45 : -.3),
         lookY: lt < 5.6 ? .35 : lt < 9.0 ? -.15 : .45,
         mouth: lt < 9.0 ? 'flat' : 'frown',
-        eyes: lt < 5.6 ? 'narrow' : lt < 9.0 ? 'narrow' : 'sad',
+        eyes: lt < 12.4 ? 'narrow' : 'sad',
         gloom: lt > 5.6 ? .25 : .1,
       },
     });
 
-    // 她的手：画在他之后，才不会被他的身体吃掉（先搭在他胳膊上，被甩开后缩回胸口）
-    if (lt > 4.6 && lt < 12) {
-      const k = ease(reach) * (1 - ease(away));
-      const bx = lerp(320, 430, k), by = lerp(862, 838, k);
-      paint(ribbon([[316, 872], [lerp(316, bx, .5), lerp(872, by, .5) - 16], [bx, by]], 26, 18),
-            { wash: '#E8B79A', tex: .35, ink: PAL.ink, sw: 1.3 });
-      paint(ellPts(bx, by, 15, 13, 12), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1.1 });
+    // ---------- 她的手：画在他之后，才不会被他的身体吃掉 ----------
+    // 他抽手以后，她的手还停在半空（这就是这一镜的题眼）
+    if (lt > 4.4 && lt < 9.2) {
+      const k = ease(reach);
+      const px = lerp(348, herX + 5 * U + 2.2 * U, k);   // 从身侧挪到指尖
+      const py = 980 - 4.5 * U + lerp(60, 2, k) + (1 - hang) * 41;
+      paint(ellPts(px, py, 15, 13, 12), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1.2 });
     }
     // 他甩手时的两笔动作线
     if (away > .05 && away < .92) {
       for (let i = 0; i < 2; i++) {
-        const a = -.5 - i * .22;
-        pen([[430 + Math.cos(a) * 64, 840 + Math.sin(a) * 40], [430 + Math.cos(a) * 116, 840 + Math.sin(a) * 74]],
-            1.8, mixCol(XC.gold2, PAL.ink, .25), 'inkfine', .35);
+        const a = -.55 - i * .22;
+        const ox = himX - 5 * U - 2.2 * U + 30;
+        pen([[ox + Math.cos(a) * 40, 842 + Math.sin(a) * 30], [ox + Math.cos(a) * 96, 842 + Math.sin(a) * 62]],
+            1.7, mixCol(XC.gold2, PAL.ink, .3), 'inkfine', .35);
       }
     }
 
     // ---------- 伞（画在两个人之后） ----------
-    const carryK = ease(clamp(seg(lt, 6.3, 7.4)));    // 她把它递出去
-    const dropK = ease(clamp(seg(lt, 8.1, 8.7)));     // 被他推开，掉在地上
-    const pickK = ease(clamp(seg(lt, 13.3, 14.6)));   // 她弯腰捡起来
-    const lx = kw => lerp(lerp(lerp(herX - 150, 400, carryK), 300, dropK), 280, pickK);
-    const ly = kw => lerp(lerp(lerp(878, 815, carryK), 948, dropK), 872, pickK);
-    const lr = kw => lerp(lerp(lerp(.50, .12, carryK), 1.75, dropK), -.05, pickK);
+    const carryK = ease(offer);                        // 她把它递出去
+    const dropK = ease(pushed);                        // 被他推开，掉在地上
+    const pickK = ease(clamp(seg(lt, 13.3, 14.6)));    // 她弯腰捡起来
+    // 手柄一直跟着她那只手：身侧 → 胸前横着递出去 → 被推掉在地上 → 捡起来
+    const ux = lerp(lerp(lerp(355, 330, carryK), 300, dropK), 296, pickK);
+    const uy = lerp(lerp(lerp(882, 806, carryK), 950, dropK), 850, pickK);
+    const ur = lerp(lerp(lerp(.55, 1.50, carryK), 1.57, dropK), -.05, pickK);
     if (opened < .02) {
-      const ux = lx(), uy = ly(), ur = lr();
-      umbrellaClosed(t, ux, uy, 132, ur, '#D98D9C');
-      if (lt > 6.2 && lt < 8.3) {
-        paint(ellPts(ux + 8, uy - 4, 12, 11, 10), { wash: '#F6CBA8', fill: '#CE9078', fillOp: 55, tex: .3, ink: PAL.ink, sw: 1 });
-      }
+      umbrellaClosed(t, ux, uy, 130, ur, '#D98D9C');
     } else {
-      const s = 200 * Math.max(.62, backOut(clamp(opened / .92)));
-      umbrellaOpen(t, 300, 806, s, -.04 + .03 * Math.sin(t * .9), '#D98D9C', { drip: opened > .9 });
+      const s = 150 * Math.max(.62, backOut(clamp(opened / .92)));
+      umbrellaOpen(t, 300, 830, s, -.04 + .03 * Math.sin(t * .9), '#D98D9C', { drip: opened > .9 });
     }
     camEnd();
 
     // ---------- 雨（屏幕空间） ----------
     if (rainK > .01) {
-      rain(t, { n: Math.round(48 * rainK), sw: 1.15, len: 46, speed: 1000, wind: -.16, seed: 21, col: '#7E97B8' });
-      if (rainK > .5) rain(t, { n: Math.round(10 * (rainK - .5) * 2), near: true, sw: 1.9, len: 92, speed: 1420, wind: -.18, seed: 3 });
+      rain(t, { n: Math.round(34 * rainK), sw: 1.15, len: 46, speed: 1000, wind: -.16, seed: 21, col: '#7E97B8' });
+      if (rainK > .5) rain(t, { n: Math.round(8 * (rainK - .5) * 2), near: true, sw: 1.9, len: 92, speed: 1420, wind: -.18, seed: 3 });
     }
 
     // ---------- 冷色压下来（金色的街道还在，只是被雨和暗调透过去） ----------

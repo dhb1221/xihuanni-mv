@@ -13,10 +13,10 @@
       const k = ease(lt / 6.8);
       cx = lerp(980, 1110, k); cy = 690; z = lerp(1.42, 1.34, k);
     } else if (lt < 12.6) {
-      cx = 1168; cy = 700; z = 1.06;
+      cx = 1080; cy = 700; z = 1.06;
     } else {
       const k = ease((lt - 12.6) / Math.max(.01, dur - 12.6));
-      cx = lerp(1168, 1200, k); cy = lerp(700, 672, k); z = lerp(1.06, 1.22, k);
+      cx = lerp(1080, 1140, k); cy = lerp(700, 672, k); z = lerp(1.06, 1.22, k);
     }
     camBegin(cx, cy, z);
 
@@ -34,29 +34,31 @@
       paint(rectPts(806, 722, 252, 188), { wash: '#FFC27A', washOp: 70, fill: '#D89A5E', fillOp: 150, tex: .55, ink: null });
       glow(930, 812, 230, '#FFC27A', .30 * sh);
       for (let i = 0; i < 2; i++) {
-        const px = 878 + i * 92, py = 906 - (i ? 14 : 0);
+        const px = 856 + i * 78, py = 906 - (i ? 14 : 0);
         paint(rrPts(px - 21, py - 122, 42, 122, 15), { wash: '#241C22', fillOp: 235, tex: .2, ink: null });
         paint(ellPts(px, py - 138, 25, 26, 14), { wash: '#241C22', fillOp: 235, tex: .2, ink: null });
       }
     }
-    rain(t, { n: 54, sw: 1.2, len: 64, speed: 1120, wind: -.11, seed: 31, col: '#8FA3BE' });
-    rain(t, { n: 14, near: true, sw: 1.9, len: 104, speed: 1450, wind: -.13, seed: 12 });
+    rain(t, { n: 34, sw: 1.2, len: 64, speed: 1120, wind: -.11, seed: 31, col: '#8FA3BE' });
+    rain(t, { n: 8, near: true, sw: 1.9, len: 104, speed: 1450, wind: -.13, seed: 12 });
 
     // ---------- A：侧面跟拍 ----------
     if (lt < 6.8) {
-      const wx = lerp(860, 1150, ease(seg(lt, 0, 6.8)));
-      const wp = Math.abs(wx - 860) / (4 * 36);
-      // 伞拎在身侧、伞尖朝后上方（手柄在手里，rot 不能给 π，否则整把伞翻到画面外）
-      umbrellaClosed(t, wx + 52, 936, 112, .30, '#D98D9C');
+      const wx = lerp(620, 1060, ease(seg(lt, 0, 6.8)));
+      const wp = Math.abs(wx - 620) / (4 * 36);
       him(wx, 980, 36, t, {
         light: 'night', emo: 'sad',
         pose: {
           view: 'q', flip: false, walk: wp,
           dy: .35 + -.30 * Math.abs(Math.sin(wp * Math.PI)),
           rot: .01 * Math.sin(t * .7),
+          aL: -.55,
+          aR: -.5,
         },
         face: { emote: null, lookX: .12, lookY: .3, mouth: 'flat', eyes: 'sad', gloom: .4, squint: .1 },
       });
+      // 伞拎在身侧、伞尖朝后上方（手柄在手里，rot 不能给 π，否则整把伞翻到画面外）
+      umbrellaClosed(t, wx + 218, 862, 112, .30, '#D98D9C');
       // 他走过时肩膀被雨打湿的亮点
       for (let i = 0; i < 8; i++) {
         const sx = wx - 70 + hash(i * 4.1) * 140;
