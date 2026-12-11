@@ -600,7 +600,7 @@ function herClothes(u, sw, o, gold) {
   paint([[-3.0 * u, -3.75 * u], [3.0 * u, -3.75 * u], [5.0 * u, hem * u], [2.4 * u, (hem + .18) * u], [0, (hem - .15) * u], [-2.4 * u, (hem + .18) * u], [-5.0 * u, hem * u]],
     { wash: dress, fill: dressLt, fillOp: 50, tex: .42, ink: PAL.ink, sw: sw * .75 });
   // 白色小圆领（只放两侧，避开正中的嘴）
-  for (const sx of [-1, 1]) paint([[sx * 2.6 * u, -4.35 * u], [sx * 4.5 * u, -4.6 * u], [sx * 4.3 * u, -3.75 * u], [sx * 2.9 * u, -3.85 * u]],
+  for (const sx of [-1, 1]) paint([[sx * 3.1 * u, -4.15 * u], [sx * 4.6 * u, -4.35 * u], [sx * 4.45 * u, -3.6 * u], [sx * 3.35 * u, -3.7 * u]],
     { wash: '#FBEAD8', tex: .2, ink: PAL.ink, sw: sw * .5 });
   // 腰带
   pen([[-4.3 * u, -3.6 * u], [-2 * u, -3.5 * u], [0, -3.55 * u], [2.2 * u, -3.5 * u], [4.3 * u, -3.6 * u]], sw * .65, dressDk, 'ink', .25);
