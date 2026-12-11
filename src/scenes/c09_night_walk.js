@@ -13,10 +13,10 @@
       const k = ease(lt / 6.8);
       cx = lerp(980, 1110, k); cy = 690; z = lerp(1.42, 1.34, k);
     } else if (lt < 12.6) {
-      cx = 1080; cy = 700; z = 1.06;
+      cx = 1080; cy = 700; z = 1.16;
     } else {
       const k = ease((lt - 12.6) / Math.max(.01, dur - 12.6));
-      cx = lerp(1080, 1140, k); cy = lerp(700, 672, k); z = lerp(1.06, 1.22, k);
+      cx = lerp(1080, 1140, k); cy = lerp(700, 672, k); z = lerp(1.16, 1.28, k);
     }
     camBegin(cx, cy, z);
 
@@ -45,24 +45,26 @@
     // ---------- A：侧面跟拍 ----------
     if (lt < 6.8) {
       const wx = lerp(620, 1060, ease(seg(lt, 0, 6.8)));
-      const wp = Math.abs(wx - 620) / (4 * 36);
-      him(wx, 980, 36, t, {
+      const wp = Math.abs(wx - 620) / (4 * 30);
+      const sw = Math.sin(wp * TAU);
+      him(wx, 980, 30, t, {
         light: 'night', emo: 'sad',
         pose: {
           view: 'q', flip: false, walk: wp,
-          dy: .35 + -.30 * Math.abs(Math.sin(wp * Math.PI)),
+          dy: .30 + -.26 * Math.abs(Math.sin(wp * Math.PI)),
           rot: .01 * Math.sin(t * .7),
-          aL: -.55,
-          aR: -.5,
+          // 走路时两条胳膊前后摆，别垂成两根棍
+          aL: -.55 + .32 * sw,
+          aR: -.45 - .32 * sw,
         },
         face: { emote: null, lookX: .12, lookY: .3, mouth: 'flat', eyes: 'sad', gloom: .4, squint: .1 },
       });
       // 伞拎在身侧、伞尖朝后上方（手柄在手里，rot 不能给 π，否则整把伞翻到画面外）
-      umbrellaClosed(t, wx + 218, 862, 112, .30, '#D98D9C');
+      umbrellaClosed(t, wx + 182, 868, 104, .26, '#D98D9C');
       // 他走过时肩膀被雨打湿的亮点
-      for (let i = 0; i < 8; i++) {
-        const sx = wx - 70 + hash(i * 4.1) * 140;
-        const sy = 980 - 8 * 36 + 20 + hash(i * 9.3) * 50;
+      for (let i = 0; i < 6; i++) {
+        const sx = wx - 58 + hash(i * 4.1) * 116;
+        const sy = 980 - 6.6 * 30 + 18 + hash(i * 9.3) * 44;
         if (hash(i + Math.floor(t * 12)) > .6) blob(sx, sy, 2.2, 2.6, '#DCE8F4', 120, 8);
       }
     }
@@ -74,16 +76,19 @@
       const walkOn = lt < 9.2 || lt > 12.6;
       const off = lt > 12.6 ? ease(seg(lt, 12.6, dur)) : 0;
       const x = 1168 + 108 * off;
-      const u = 48 - 2 * off;
-      const wp = Math.abs(x - 1168) / (4 * 47);
+      const u = 38 - 2 * off;
+      const wp = Math.abs(x - 1168) / (4 * 37);
+      const swB = Math.sin(wp * TAU);
       him(x, 980, u, t, {
         light: 'night', emo: 'sad',
         pose: {
           view: 'back', flip: false,
           walk: walkOn ? wp : 0,
-          dy: (walkOn ? -.30 * Math.abs(Math.sin(wp * Math.PI)) : 0) + .55 * stopK - .55 * goK,
+          dy: (walkOn ? -.28 * Math.abs(Math.sin(wp * Math.PI)) : 0) + .55 * stopK - .55 * goK,
           rot: .012 * Math.sin(t * .7) + .03 * stopK - .03 * goK,
           sq: .05 * stopK,
+          aL: -.55 + .30 * swB * (walkOn ? 1 : 0),
+          aR: -.45 - .30 * swB * (walkOn ? 1 : 0),
         },
         face: { emote: null },
       });

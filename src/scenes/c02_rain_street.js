@@ -66,7 +66,7 @@
     let pose;
     if (walking) {
       const w = lt < 5.9 ? st : st2;
-      pose = Object.assign({}, w, { view: 'side', flip: false, aL: .16 + .1 * Math.sin(t * 6.2) });
+      pose = Object.assign({}, w, { view: 'side', flip: false, aL: -.40 + .06 * Math.sin(t * 6.2) });
     } else {
       // 站定：先把肩塌下来，再抬手抹脸、抬头
       pose = {

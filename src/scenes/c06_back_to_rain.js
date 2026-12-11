@@ -16,9 +16,9 @@
     const e3 = ease(seg(lt, 3.5, 6.2));
     const e4 = ease(seg(lt, 6.2, 9.4));
     const e5 = ease(seg(lt, 9.4, dur));
-    const cx = 1055 + 3 * e1 + 27 * e2 + 75 * e3 + 85 * e4 + 7 * e5;
-    const cy = 712 + 4 * e1 + 24 * e2 + 50 * e3 + 25 * e4 + 3 * e5;
-    const z = 1.12 + .02 * e1 + .16 * e2 + .42 * e3 + .43 * e4 + .03 * e5;
+    const cx = 1055 + 3 * e1 + 27 * e2 + 70 * e3 + 80 * e4 + 7 * e5;
+    const cy = 712 + 4 * e1 + 24 * e2 + 46 * e3 + 18 * e4 + 3 * e5;
+    const z = 1.12 + .02 * e1 + .16 * e2 + .38 * e3 + .18 * e4 + .02 * e5;
     camBegin(cx, cy, z);
     const SX = x => W / 2 + (x - cx) * z, SY = y => H / 2 + (y - cy) * z;
 
@@ -102,10 +102,7 @@
       }
       // 下巴上挂着的一滴
       const dk = frac(t * .8);
-      if (dk < .8) {
-        const dx2 = SX(st.x + 2.1 * U), dy2 = SY(980 - 3.4 * U) + dk * 40;
-        paint(ellPts(dx2, dy2, 3.6, 5.4, 10), { wash: '#CFE4F6', fillOp: 190, tex: .3, ink: null });
-      }
+      if (dk < .8) dot(SX(st.x + 2.1 * U), SY(980 - 3.4 * U) + dk * 40, 4.2, '#CFE4F6');
     }
 
     // 后半个镜头灯下的雨丝开始变金
@@ -113,11 +110,10 @@
       glow(1330, -260, 1000, XC.lampHot, .16 * gold);
       rain(t, { n: Math.round(2 + 20 * gold), sw: 1.5, len: 58, speed: 880, wind: -.24, seed: 41,
                 col: mixCol('#D8C08C', '#FFC978', gold) });
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 10; i++) {
         const x = 1060 + hash(i * 3.3) * 520 + Math.sin(t * .6 + i) * 22;
         const y = 620 + ((t * 90 + hash(i * 5.1) * 460) % 400);
-        paint(ellPts(x, y, 3 + hash(i) * 4, 2 + hash(i) * 3, 6),
-              { wash: '#FFD9A0', fillOp: 200 * gold, tex: .3, ink: null });
+        dot(x, y, 2.4 + hash(i) * 3.4, gold > .55 ? '#FFD39A' : '#E8C08C', i * .9 + t);
       }
     }
   }]]);

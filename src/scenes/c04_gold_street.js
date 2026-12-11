@@ -51,7 +51,7 @@
     const notice = clamp(seg(t, 38.6, 39.4));
     const toSea = 1 - notice;
     her(herX, herY, 30, t, {
-      light: 'gold', emo: 'happy', sit: true,
+      light: 'gold', emo: 'happy', sit: true, dress: '#FFC3D0',
       pose: { noLegs: true, view: 'q', flip: true, dy: .03 * Math.sin(t * 1.5) },
       face: {
         lookX: lerp(.85, -.45, notice), lookY: lerp(.05, -.02, notice),
@@ -64,8 +64,8 @@
     // ---------- 他 ----------
     const himX = walking ? hx : (t < 40.4 ? 760 : 1000);
     let pose;
-    if (walking) pose = Object.assign({}, hx < 760 ? st : st2, { view: 'side', flip: false, aL: .16 });
-    else pose = { view: 'side', flip: false, aL: .18, dy: .05 + .04 * Math.sin(t * 1.4) };
+    if (walking) pose = Object.assign({}, hx < 760 ? st : st2, { view: 'side', flip: false, aL: -.40 });
+    else pose = { view: 'side', flip: false, aL: -.38, dy: .05 + .04 * Math.sin(t * 1.4) };
     const near = clamp(seg(t, 44.4, 45.6));
     const offer = clamp(seg(t, 46.6, 47.5));
     const takeK = clamp(seg(t, 48.4, 49.3));

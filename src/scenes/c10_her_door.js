@@ -34,16 +34,16 @@
       light: 'night', emo: 'cry',
       pose: {
         view: 'q', flip: true, noLegs: true, noShadow: false,
-        dy: .12 + rock, rot: .05 + rock * .5,
+        dy: .22 + rock, rot: .075 + rock * .5,
         // 手臂垂下去抱住膝上的伞（+ 是举起、- 是放下，之前写成 1.9 才像举重）
-        aL: -1.02 + rock * .12, aR: -.94 + rock * .1,
+        aL: -1.18 + rock * .1, aR: -1.02 + rock * .1,
       },
       face: {
         emote: null, lookX: -.12, lookY: .42,
         mouth: 'wail', eyes: 'sad', squint: .82, gloom: .55,
       },
     });
-    hangLegs(hx, SIT - 2.1 * u, u, t, { col: '#3A3446', dk: '#2A2634', swing: .08 });
+    hangLegs(hx, SIT - 2.0 * u, u * .84, t, { col: '#3A3446', dk: '#2A2634', swing: .07 });
 
     // 抱在怀里的伞（横在她膝上，像抱着一个人）——画在她之后
     umbrellaClosed(t, hx - 74, SIT - 2.4 * u, 3.2 * u, 1.35, '#D98D9C');
@@ -51,13 +51,18 @@
 
     // ---------- 近景：抬手擦泪 ----------
     if (closeK > .02) {
-      const wipe = clamp(seg(lt, 8.7, 9.4)) * (1 - clamp(seg(lt, 10.1, 10.8)));
+      const up = clamp(seg(lt, 9.0, 9.35));
+      const across = clamp(seg(lt, 9.35, 9.75));
+      const down = clamp(seg(lt, 10.0, 10.5));
+      const wipe = up * (1 - down);
       if (wipe > .02) {
-        const wx = hx - 1.9 * u + wipe * .42 * u, wy = SIT - 5.5 * u + .30 * u * wipe;
-        paint(ribbon([[hx - 4.0 * u, SIT - 2.9 * u], [hx - 3.4 * u, SIT - 4.3 * u], [wx, wy]], .46 * u, .38 * u),
-              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.4 });
-        paint(ellPts(wx, wy, .40 * u, .34 * u, 14),
-              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.4 });
+        // 手背从外眼角往下抹过脸颊，抹到下巴就落下（不举到头顶）
+        const wx = hx - 2.0 * u - across * .5 * u;
+        const wy = lerp(SIT - 5.9 * u, SIT - 4.3 * u, ease(across)) + .10 * u * down;
+        paint(ribbon([[hx - 4.2 * u, SIT - 2.6 * u], [hx - 3.6 * u, SIT - 4.2 * u], [wx, wy]], .42 * u, .34 * u),
+              { wash: XC.her, tex: .3, ink: PAL.ink, sw: 1.3 });
+        paint(ellPts(wx, wy, .34 * u, .30 * u, 12),
+              { wash: '#F6CBA8', fill: '#CE9078', fillOp: 60, tex: .35, ink: PAL.ink, sw: 1.3 });
       }
       // 眼泪只留两条，从外眼角往下淌
       for (let i = 0; i < 2; i++) {

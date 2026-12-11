@@ -116,13 +116,12 @@
     // 灯的暖光：灯罩、光团、地面
     glow(ST.lampX, 372, 660, '#FFC079', .12 + .10 * goldK);
     glow(ST.lampX, 950, 470, '#FFD08A', .10 + .16 * goldK);
-    paint(rectPts(-240, -240, W + 480, H + 480),
-          { fill: '#FFD9A8', fillOp: 10 * goldK + 26 * warmK * warmK, bleed: .98, tex: .58, ink: null });
+    band(-240, -240, W + 480, H + 480, '#FFD9A8', 10 * goldK + 26 * warmK * warmK, .58);
 
-    // 灯下上升的金尘（不是雨：雨已经停了）
+    // 金尘：只用 18 颗，靠大小和相位做出"很多"的错觉（每颗 paint 约 250ms）
     const dustK = clamp(seg(lt, .5, 5.0));
-    let dustN = 24;
-    if (lt > 19.6) dustN = 24 + Math.round(26 * clamp(seg(lt, 19.6, 22.4)));
+    let dustN = 18;
+    if (lt > 19.6) dustN = 18 + Math.round(16 * clamp(seg(lt, 19.6, 22.4)));
     for (let i = 0; i < dustN; i++) {
       const sd = i * 1.77 + 3.3;
       const f = frac(t * (.075 + hash(sd) * .075) + hash(sd * 2.1));
@@ -136,7 +135,7 @@
     // ---------------- 她：金光先在灯下聚成一团，再聚成她 ----------------
     const gather = clamp(seg(lt, 2.3, 3.80));
     if (gather > 0 && gather < 1) {
-      for (let i = 0; i < 44; i++) {
+      for (let i = 0; i < 32; i++) {
         const sd = i * 2.31 + 7.7;
         const a0 = hash(sd) * TAU;
         const r0 = 110 + hash(sd * 3.3) * 320;
@@ -235,7 +234,7 @@
     // ---------------- 她化成上升的光点，然后不再画她 ----------------
     if (lt >= 19.6) {
       const k = clamp(seg(lt, 19.6, 23.2));
-      for (let i = 0; i < 78; i++) {
+      for (let i = 0; i < 58; i++) {
         const sd = i * 3.1 + 11.3;
         const bx = herX - 4.6 * UX + hash(sd) * 9.2 * UX;
         const by = G - 7.9 * UX + hash(sd * 2.3) * 6.6 * UX;
@@ -262,8 +261,7 @@
     if (warmK > 0) glow(1300, 1060, 900, '#FFE9C4', .16 * warmK * warmK);
     if (lt > 21.0) {
       const e = clamp(seg(lt, 21.0, 23.49));
-      paint(rectPts(-300, -300, W + 600, H + 600),
-            { fill: '#FFEFD8', fillOp: 8 + 30 * e * e, bleed: .98, tex: .5, ink: null });
+      band(-300, -300, W + 600, H + 600, '#FFEFD8', 8 + 30 * e * e, .5);
       glow(1300, 900, 1000, '#FFFFF4', .10 + .20 * e);
     }
     if (veilK > 0) flash(.42 * veilK * veilK, '#FFF6E8');

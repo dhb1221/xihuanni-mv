@@ -14,9 +14,9 @@
     let cx = 1150, cy = 720, z = 1.38;
 
     if (lt < 2.3) { cx = 1150; cy = 720; z = 1.38; }
-    else if (lt < 10.6) {                       // 近景：u=42 × 1.5 ≈ 63（之前 56×2.0=112，脸占满、嘴读成面具）
+    else if (lt < 10.6) {                       // 近景：u=34 × 1.46 ≈ 50（大而不至于占满）
       const k = ease((lt - 2.3) / 8.3);
-      cx = lerp(1290, 1284, k); cy = lerp(642, 636, k); z = lerp(1.46, 1.52, k);
+      cx = lerp(1272, 1268, k); cy = lerp(766, 758, k); z = lerp(1.44, 1.5, k);
     } else if (lt < 16.2) {
       const k = ease((lt - 10.6) / 5.6);
       cx = lerp(1105, 1120, k); cy = 720; z = 1.46;
@@ -41,7 +41,7 @@
     // ---------- A：双人 ----------
     if (lt < 2.35) {
       her(herX, seatY + 60, 30, t, {
-        light: 'gold', emo: 'laugh',
+        light: 'gold', emo: 'laugh', dress: '#FFC3D0',
         pose: { noLegs: true, view: 'q', flip: true, dy: .02 * Math.sin(t * 2) },
         face: { lookX: -.6, mouth: 'laugh', eyes: 'closed', blush: .45 },
       });
@@ -60,7 +60,8 @@
 
     // ---------- B：她的近景 ----------
     if (lt >= 2.35 && lt <= 10.6) {
-      const u = 42, hx2 = herX, hy2 = ST.seatY + 2 * u;     // 坐在座面上：身体底 = 座面
+      const u = 34, hx2 = herX, hy2 = ST.seatY + 2 * u;     // 坐在座面上：身体底 = 座面
+      const top = hy2 - 8 * u;                              // 身体顶（头顶）
       const laugh = clamp(seg(lt, 4.3, 4.8)) * (1 - clamp(seg(lt, 6.9, 7.5)));
       const shy = clamp(seg(lt, 6.9, 7.8));
       const touch = ease(clamp(seg(lt, 8.6, 9.5)));
@@ -73,17 +74,32 @@
       face.lookY = -.05 + .1 * shy;
       face.blush = .4 + .3 * shy + .2 * touch;
       her(hx2, hy2, u, t, {
-        light: 'gold', emo: 'laugh',
+        light: 'gold', emo: 'laugh', dress: '#FFC3D0',
         pose: {
           noLegs: true, noShadow: true, view: 'q', flip: true,
+          aL: -.62, aR: -.55,                                // 手垂在身侧（负值 = 垂下，不要横着伸出去）
           dy: -.05 * laugh - .05 * touch + .02 * Math.sin(t * 1.1), rot: -.025 * touch,
         },
         face,
       });
-      // 耳机线从耳后垂出画面
-      pen([[hx2 - 1.6 * u + 6, hy2 - 6.2 * u + 34], [hx2 - 2.4 * u, hy2 - 4.4 * u], [hx2 - 3.0 * u, hy2 - 5.0 * u]], 1.8, '#EFE4D0', 'inkfine', .5);
-      // 太阳侧的发丝高光
-      pen([[hx2 + 3.6 * u, hy2 - 8.6 * u], [hx2 + 4.6 * u, hy2 - 7.2 * u], [hx2 + 4.4 * u, hy2 - 5.2 * u]], 2.4, '#FFE9C0', 'inkfine', .5);
+      // 头发的体积：her() 自带那层太薄，脸会读成纸箱。一顶刘海 + 两侧各一缕长发，
+      // 盖住脸的左右边缘，只在 |x| > 3.8u 落笔，绝不压到眼睛。
+      paint([[hx2 - 5.1 * u, top - 1], [hx2 + 5.1 * u, top - 1], [hx2 + 5.1 * u, top + .62 * u],
+             [hx2 + 2.8 * u, top + .36 * u], [hx2, top + .58 * u], [hx2 - 2.8 * u, top + .36 * u], [hx2 - 5.1 * u, top + .62 * u]],
+        { wash: '#4B3630', tex: .3, bleed: .04, ink: PAL.ink, sw: 1.6 });
+      for (let sd = -1; sd <= 1; sd += 2) {
+        paint([[hx2 + sd * 5.15 * u, top + .45 * u], [hx2 + sd * 3.85 * u, top + .45 * u],
+               [hx2 + sd * 3.95 * u, hy2 - 2.7 * u], [hx2 + sd * 4.7 * u, hy2 - 2.35 * u], [hx2 + sd * 5.2 * u, hy2 - 2.55 * u]],
+          { wash: '#4B3630', tex: .3, bleed: .04, ink: PAL.ink, sw: 1.5 });
+      }
+      // 裙子褶
+      pen([[hx2 - 2.0 * u, hy2 - 3.25 * u], [hx2 - 1.55 * u, hy2 - 2.4 * u]], 1.6, '#D97F94', 'inkfine', .3);
+      pen([[hx2 + .7 * u, hy2 - 3.2 * u], [hx2 + 1.15 * u, hy2 - 2.4 * u]], 1.6, '#D97F94', 'inkfine', .3);
+      // 太阳侧的发丝高光（落在头发上，不压脸）
+      pen([[hx2 + 4.05 * u, top + .55 * u], [hx2 + 4.85 * u, top + 1.4 * u], [hx2 + 4.8 * u, hy2 - 5.6 * u]], 2.4, '#FFE9C0', 'inkfine', .5);
+      // 耳机：挂在发里（第二句她还在听歌），线垂下去
+      dot(hx2 + 4.35 * u, hy2 - 6.2 * u, 8, '#3E3A46', .5);
+      pen([[hx2 + 4.35 * u, hy2 - 5.9 * u], [hx2 + 4.7 * u, hy2 - 4.2 * u], [hx2 + 4.4 * u, hy2 - 3.0 * u]], 1.6, '#EFE4D0', 'inkfine', .5);
       // 他的手：从画面左边进来，慢慢落到她的脸颊上。u 变大之后他的身子够不到，
       // 所以这里只给前臂（袖子 + 手），把身子留在画外 —— 过肩镜头的常规做法。
       if (lt > 6.6) {
@@ -102,7 +118,7 @@
       const lean = clamp(seg(lt, 11.2, 13.0));
       const talk = .5 + .5 * Math.sin(t * 7.5);
       her(herX, seatY + 60, 30, t, {
-        light: 'gold', emo: 'love',
+        light: 'gold', emo: 'love', dress: '#FFC3D0',
         pose: { noLegs: true, view: 'q', flip: true, dy: -.12 * lean, rot: -.06 * lean },
         face: { lookX: -.7, mouth: 'smile', eyes: 'happy', blush: .5 },
       });
@@ -124,7 +140,7 @@
     if (lt >= 16.2) {
       const lean = 1;
       her(herX, seatY + 60, 30, t, {
-        light: 'gold', emo: 'love',
+        light: 'gold', emo: 'love', dress: '#FFC3D0',
         pose: { noLegs: true, view: 'q', flip: true, dy: -.14, rot: -.05 + .01 * Math.sin(t * .9) },
         face: { lookX: -.4, mouth: 'smile', eyes: 'happy', blush: .5 },
       });
