@@ -288,8 +288,9 @@ function streetLights(t, mode, o = {}) {
 }
 
 // ---------- 长椅 / 水洼 / 雨 ----------
-function bench(t, mode) {
+function bench(t, mode, o) {
   const gold = mode === 'gold', dawn = mode === 'dawn';
+  const backY = (o && o.backY) || 740;      // 靠背顶：原来 700 会把人整个挡住，压到 740
   const wood = gold ? '#C08A5C' : dawn ? '#8E7A68' : XC.wood;
   const woodDk = gold ? '#A06E46' : dawn ? '#6E5C4E' : XC.woodDk;
   const X = ST.benchX, HALF = 260;
@@ -301,12 +302,12 @@ function bench(t, mode) {
   paint(rectPts(X - HALF, ST.seatY, HALF * 2, 22), { wash: wood, tex: .4, ink: PAL.ink, sw: 1.2 });
   pen([[X - HALF + 4, ST.seatY + 4], [X, ST.seatY + 2], [X + HALF - 4, ST.seatY + 4]], .9, mixCol(wood, '#FFFFFF', .35), 'inkfine', .3);
   // 靠背三条
-  for (const y of [ST.backY, ST.backY + 42, ST.backY + 84]) {
-    paint(rectPts(X - HALF, y, HALF * 2, 18), { wash: y === ST.backY ? wood : woodDk, tex: .4, ink: PAL.ink, sw: 1.1 });
+  for (const y of [backY, backY + 36, backY + 72]) {
+    paint(rectPts(X - HALF, y, HALF * 2, 18), { wash: y === backY ? wood : woodDk, tex: .4, ink: PAL.ink, sw: 1.1 });
   }
   // 立柱
   for (const lx of [X - HALF + 6, X + HALF - 20]) {
-    paint(rectPts(lx, ST.backY, 14, 200), { wash: woodDk, tex: .3, ink: PAL.ink, sw: 1 });
+    paint(rectPts(lx, backY, 14, ST.seatY - backY + 10), { wash: woodDk, tex: .3, ink: PAL.ink, sw: 1 });
   }
   // 雨水高光
   if (!gold) pen([[X - HALF + 20, ST.seatY + 5], [X - 20, ST.seatY + 3], [X + HALF - 20, ST.seatY + 5]], 1.1, '#9FB4C8', 'inkfine', .3);
@@ -611,7 +612,7 @@ function herClothes(u, sw, o, gold) {
   paint([[-3.0 * u, -3.75 * u], [3.0 * u, -3.75 * u], [5.0 * u, hem * u], [2.4 * u, (hem + .18) * u], [0, (hem - .15) * u], [-2.4 * u, (hem + .18) * u], [-5.0 * u, hem * u]],
     { wash: dress, fill: dressLt, fillOp: 50, tex: .42, ink: PAL.ink, sw: sw * .75 });
   // 白色小圆领（只放两侧，避开正中的嘴）
-  for (const sx of [-1, 1]) paint([[sx * 3.1 * u, -4.15 * u], [sx * 4.6 * u, -4.35 * u], [sx * 4.45 * u, -3.6 * u], [sx * 3.35 * u, -3.7 * u]],
+  for (const sx of [-1, 1]) paint([[sx * 3.35 * u, -4.55 * u], [sx * 4.72 * u, -4.75 * u], [sx * 4.55 * u, -3.9 * u], [sx * 3.5 * u, -4.0 * u]],
     { wash: '#FBEAD8', tex: .2, ink: PAL.ink, sw: sw * .5 });
   // 腰带
   pen([[-4.3 * u, -3.6 * u], [-2 * u, -3.5 * u], [0, -3.55 * u], [2.2 * u, -3.5 * u], [4.3 * u, -3.6 * u]], sw * .65, dressDk, 'ink', .25);

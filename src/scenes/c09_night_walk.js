@@ -13,10 +13,10 @@
       const k = ease(lt / 6.8);
       cx = lerp(980, 1110, k); cy = 690; z = lerp(1.42, 1.34, k);
     } else if (lt < 12.6) {
-      cx = 1080; cy = 700; z = 1.16;
+      cx = 1080; cy = 700; z = 1.28;
     } else {
       const k = ease((lt - 12.6) / Math.max(.01, dur - 12.6));
-      cx = lerp(1080, 1140, k); cy = lerp(700, 672, k); z = lerp(1.16, 1.28, k);
+      cx = lerp(1080, 1140, k); cy = lerp(700, 672, k); z = lerp(1.28, 1.40, k);
     }
     camBegin(cx, cy, z);
 
@@ -76,8 +76,8 @@
       const walkOn = lt < 9.2 || lt > 12.6;
       const off = lt > 12.6 ? ease(seg(lt, 12.6, dur)) : 0;
       const x = 1168 + 108 * off;
-      const u = 38 - 2 * off;
-      const wp = Math.abs(x - 1168) / (4 * 37);
+      const u = 34 - 2 * off;
+      const wp = Math.abs(x - 1168) / (4 * 33);
       const swB = Math.sin(wp * TAU);
       him(x, 980, u, t, {
         light: 'night', emo: 'sad',

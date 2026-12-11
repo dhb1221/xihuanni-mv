@@ -31,10 +31,10 @@
     // ---------- 她 ----------
     const rock = .03 * Math.sin(t * 1.6);
     her(hx, SIT, u, t, {
-      light: 'night', emo: 'cry',
+      light: 'night', emo: 'cry', sit: true,
       pose: {
         view: 'q', flip: true, noLegs: true, noShadow: false,
-        dy: .22 + rock, rot: .075 + rock * .5,
+        dy: .34 + rock, rot: .085 + rock * .5, sq: .05,
         // 手臂垂下去抱住膝上的伞（+ 是举起、- 是放下，之前写成 1.9 才像举重）
         aL: -1.18 + rock * .1, aR: -1.02 + rock * .1,
       },

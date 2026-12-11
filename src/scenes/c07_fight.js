@@ -79,7 +79,8 @@
         // 伸出去的那条胳膊（朝他的那侧）：碰到 → 他甩开 → 她的手落下去
         aR: clamp(lerp(lerp(-.52, -.02, reach), -.95, drop)) + (herMoving ? .1 * herSwing : 0),
         aL: -.55 + .06 * Math.sin(t * TAU * .5) + (herMoving ? -.1 * herSwing : 0),
-        dy: -.02 + (herMoving ? -.03 * Math.abs(herSwing) : 0),
+        dy: -.02 - .12 * hug + (herMoving ? -.03 * Math.abs(herSwing) : 0),
+        rot: .05 * hug,
       },
       face: { emote: null, lookX: .28, lookY: .06, mouth: lt < 5.6 ? 'wobble' : 'frown', blush: .3, squint: .12 },
     });
@@ -124,9 +125,9 @@
       const hx0 = lt < 7.0 ? herX + 5.3 * U * (herFlip ? -1 : 1) : lerp(herX + 4.6 * U, herX + 5.6 * U, carry);
       const hy0 = lerp(848, 840, carry);
       const rot0 = lerp(Math.PI, .10, carry);
-      const hx = lerp(lerp(hx0, herX + 5.0 * U, shove), 430, dropU);
-      const hy = lerp(hy0, 946, dropU);
-      const rot = lerp(lerp(rot0, .34, shove), 1.28, dropU);
+      const hx = lerp(lerp(lerp(hx0, herX + 5.0 * U, shove), 430, dropU), herX + 3.4 * U, pickK);
+      const hy = lerp(lerp(hy0, 946, dropU), 866, pickK);
+      const rot = lerp(lerp(lerp(rot0, .34, shove), 1.28, dropU), .10, pickK);
       umbrellaClosed(t, hx, hy, 118, rot, umCol);
       if (shove > .05) pen([[hx + 40, hy - 60], [hx + 70, hy - 96]], 2.2, XC.gWall, 'ink', .3);
     }
@@ -134,7 +135,7 @@
       const s = 148 * Math.max(.64, backOut(clamp(opened / .92)));
       umbrellaOpen(t, herX + 3.6 * U, 834, s, -.05 + .05 * Math.sin(t * 2.2), umCol, { drip: true });
       // 伞下那一小块暗部，把她眼睛衬出来
-      paint(ellPts(herX, 806, 4.4 * U, 1.3 * U, 14), { wash: '#7A5A52', washOp: 54, tex: .5, ink: null });
+      paint(ellPts(herX, 792, 4.4 * U, 1.2 * U, 14), { wash: '#7A5A52', washOp: 34, tex: .5, ink: null });
     }
 
     // ---------- 冷色压下来（回忆里的雨，不是纯蓝） ----------

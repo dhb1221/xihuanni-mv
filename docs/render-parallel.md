@@ -143,3 +143,73 @@ node scripts/shards.mjs --budget=19000 --max=300                   # 每片预�
 3. 我做 §0 的并发验证（每仓 5 个 20 帧 shard），拿到结论；
 4. 场景定稿（16ee29f 之后的定稿提交）→ 三仓同树 → 同时 dispatch；
 5. 渲染完：按 variant A 下 3 个 `segs` → 拼接挂音轨 → verify.sh → 交付 `/sdcard/Download/DSH-Go/xihuanni-mv.mp4` + `/sdcard/创造视频/xihuanni-mv-xihuanni.mp4`，手机通知。
+
+---
+
+## 7. 用实测数据修正规模表（2026-12-11，见 `docs/cost-plan.md`）
+
+`d8d8d3e` 的 18 帧实测（run 48794612235）：**稳态平均 91 s/帧（不是 66）**，全片单线程 **≈142 h 40 min**。
+后果：
+
+| 配置 | 墙钟 | 说明 |
+|---|---|---|
+| 单仓 20 并发 | 下限 **7 h 08** | = 142.7 h / 20，任何分片都到不了 5.5 h |
+| 双仓 40 并发 × 28 片 | **5 h 06** | 最慢片 307 min，余量 23 min |
+| 双仓 40 并发 × 32 片 | **4 h 29** | 推荐，最慢片 269 min |
+| 三仓 60 并发 × 42 片 | **3 h 26** | 可选 |
+
+所以 §2 的"2 仓 2 h40"要按新成本修正为 **~5 h**；想再快只能三仓或降单帧成本（S1/S4 的 paint 面积是主要杠杆）。
+分片用 `--costs` 而不是默认 66 s，否则最慢片会超 350 min 上限：`--costs=1:90,2:100,3:100,4:110,5:92,6:85,7:89,8:108,9:80,10:47,11:90,12:104,13:90,14:71`。
+
+## 8. "两仓 5+5 小片实测"执行步骤（lead 跑 API，约 15 分钟）
+
+目标：判定 GitHub "20 concurrent jobs" 是**每仓库**还是**每账号**。只有每仓库成立，多仓才乘并发。
+
+### 8.1 准备
+1. 建两个 public 仓（空仓即可）：`POST /user/repos {"name":"xihuanni-mv-r2","private":false}`，同理 `-r3`。
+2. 在**主仓**放一个探针 workflow（lead 用 Contents API 推，或加入下一次正常提交）：
+
+```yaml
+name: concurrency-probe
+on:
+  workflow_dispatch:
+    inputs:
+      n: { default: "20" }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+    if: "github.event.inputs.n == '' || matrix.i <= fromJSON(github.event.inputs.n)"
+    steps:
+      - run: |
+          date -u +"start %H:%M:%S"
+          sleep 100
+          date -u +"end   %H:%M:%S"
+```
+
+3. 镜像同步（**三仓同树**；空仓第一次用 root commit）：
+   - `GET /repos/dhb1221/xihuanni-mv/git/commits/main` → 取 `tree.sha`（记作 `T`）与 `sha`。
+   - 对每个镜像：`POST /repos/dhb1221/xihuanni-mv-rX/git/commits {"message":"sync from main @<sha>","tree":"<T>","parents":[]}` → 得 `C`；
+     `POST /repos/dhb1221/xihuanni-mv-rX/git/refs {"ref":"refs/heads/main","sha":"<C>"}`。
+   - 断言：`GET /repos/dhb1221/xihuanni-mv-rX/git/commits/main` 的 `tree.sha === T`。
+   - 开 Actions：`PUT /repos/.../actions/permissions {"enabled":true}`；若 workflow 显示 disabled，`PUT /repos/.../actions/workflows/concurrency-probe.yml/enable`。
+
+### 8.2 判定实验（关键：不能 5+5 都小于 20，那样两种解释都成立）
+- 仓 A（r2）：`POST /repos/dhb1221/xihuanni-mv-r2/actions/workflows/concurrency-probe.yml/dispatches {"ref":"main","inputs":{"n":"20"}}`
+- 仓 B（r3）：同一端点 `{"n":"5"}`，**与 A 同时**触发。
+- 每 30 s 采一次两个仓库的 `GET /repos/<r>/actions/runs?status=in_progress`，记录 running 数；同时记 `GET /actions/runs/{id}/jobs` 里每个 job 的 `started_at`。
+- **判据**：
+  - 每个仓各自 20/5 个 job 全部同时 running（A 的 20 个 started_at 彼此相差 <90 s）→ 并发至少是**每仓库 20**；
+  - 若 A 只同时跑 ~15、B 的 5 个要等 A 的 job 结束才启动（B 的 started_at 落在 A 结束之后 / 总 running 峰值始终 ≤20）→ 并发是**账号级**，多仓方案作废，退回 §0 的退路。
+
+### 8.3 真实小片复核（可选，+12 min）
+同一镜像上各派 `preview.yml`，`times` 取 5 个覆盖不同镜的帧（如 `100,120,140,160,180`），`noplate=1,chunk=5,pagetimeout=300000,timeout=600000`；
+两仓各 5 帧 → 各 ~10 min。检查两仓日志的 `[page] ready` 与单帧 ms 是否与单仓一致（机队相同，应一致），并确认两仓日志时间线重叠。
+
+### 8.4 收尾
+- 探针 workflow 留在主仓无妨（不占正式并发，只在手动触发时跑）；
+- 镜像仓库不需要 secret；正式渲染前把镜像同步到定稿 commit，并在 artifact 名/manifest 里带 `tree_sha`。
