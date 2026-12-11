@@ -14,9 +14,9 @@
     let cx = 1150, cy = 720, z = 1.38;
 
     if (lt < 2.3) { cx = 1150; cy = 720; z = 1.38; }
-    else if (lt < 10.6) {
+    else if (lt < 10.6) {                       // 近景：u=42 × 1.5 ≈ 63（之前 56×2.0=112，脸占满、嘴读成面具）
       const k = ease((lt - 2.3) / 8.3);
-      cx = 1320; cy = lerp(620, 610, k); z = lerp(1.95, 2.08, k);
+      cx = lerp(1290, 1284, k); cy = lerp(642, 636, k); z = lerp(1.46, 1.52, k);
     } else if (lt < 16.2) {
       const k = ease((lt - 10.6) / 5.6);
       cx = lerp(1105, 1120, k); cy = 720; z = 1.46;
@@ -29,9 +29,9 @@
     // ---------- 世界 ----------
     if (!plate('street:gold', -140, -140, 2220, 1360, () => streetBody('gold'))) streetBody('gold');
     streetLights(t, 'gold');
-    if (lt < 2.35 || lt > 10.6) bench(t, 'gold');
+    bench(t, 'gold');                       // 近景也留着靠背：背景不要只剩色块
     goldDust(t, 36);
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 12; i++) {
       const x = 120 + hash(i * 4.7) * (W - 200) + Math.sin(t * .45 + i) * 30;
       const y = 240 + hash(i * 8.3) * 760 + Math.sin(t * .65 + i * 2) * 20;
       const r = 3 + hash(i * 2.1) * 4;
@@ -60,37 +60,40 @@
 
     // ---------- B：她的近景 ----------
     if (lt >= 2.35 && lt <= 10.6) {
-      const u = 56, hx2 = herX, hy2 = seatY + 60;
+      const u = 42, hx2 = herX, hy2 = ST.seatY + 2 * u;     // 坐在座面上：身体底 = 座面
       const laugh = clamp(seg(lt, 4.3, 4.8)) * (1 - clamp(seg(lt, 6.9, 7.5)));
       const shy = clamp(seg(lt, 6.9, 7.8));
-      const touched = clamp(seg(lt, 8.9, 9.5));
-      const lean = .06 * laugh;
+      const touch = ease(clamp(seg(lt, 8.6, 9.5)));
+      // 身体用 emotions 演（笑 → 害羞 → 被抚到），脸用覆盖值守住"微笑 + 弯眼"，别变成张嘴的面具
+      const face = emotions(t, [[2.35, 'laugh', { emote: null }], [6.9, 'shy', { emote: null }], [8.9, 'relieved', { emote: null }]]);
+      delete face.col; delete face.dk; delete face.lt; face.tint = null; face.tintK = 0;
+      face.mouth = 'smile';
+      face.eyes = touch > .55 ? 'closed' : 'happy';
+      face.lookX = lerp(lerp(-.35, -.55, shy), -.05, touch);
+      face.lookY = -.05 + .1 * shy;
+      face.blush = .4 + .3 * shy + .2 * touch;
       her(hx2, hy2, u, t, {
         light: 'gold', emo: 'laugh',
         pose: {
           noLegs: true, noShadow: true, view: 'q', flip: true,
-          dy: -.08 * laugh - .06 * touched + lean, rot: -.03 * touched + .015 * Math.sin(t * 1.1),
+          dy: -.05 * laugh - .05 * touch + .02 * Math.sin(t * 1.1), rot: -.025 * touch,
         },
-        face: {
-          lookX: lerp(lerp(-.3, -.5, shy), .1, touched), lookY: -.05 + .1 * shy,
-          mouth: touched > .4 ? 'smile' : (laugh > .4 ? 'laugh' : 'grin'),
-          eyes: touched > .4 ? 'closed' : (laugh > .4 ? 'closed' : (shy > .5 ? 'shine' : 'happy')),
-          blush: .35 + .3 * shy + .2 * touched, squint: .1,
-        },
+        face,
       });
       // 耳机线从耳后垂出画面
-      pen([[hx2 - 1.6 * u + 6, hy2 - 6.2 * u + 30], [hx2 - 2.2 * u, hy2 - 4.6 * u], [hx2 - 2.8 * u, hy2 - 5.2 * u]], 1.8, '#EFE4D0', 'inkfine', .5);
-      paint(ellPts(hx2 - 1.55 * u, hy2 - 6.2 * u, 7, 9, 10), { wash: '#3A3440', fill: '#5A5460', fillOp: 180, tex: .2, ink: PAL.ink, sw: .9 });
+      pen([[hx2 - 1.6 * u + 6, hy2 - 6.2 * u + 34], [hx2 - 2.4 * u, hy2 - 4.4 * u], [hx2 - 3.0 * u, hy2 - 5.0 * u]], 1.8, '#EFE4D0', 'inkfine', .5);
       // 太阳侧的发丝高光
-      pen([[hx2 + 3.6 * u, hy2 - 8.6 * u], [hx2 + 4.6 * u, hy2 - 7.2 * u], [hx2 + 4.4 * u, hy2 - 5.2 * u]], 2.2, '#FFE9C0', 'inkfine', .5);
-      // 他的手：从左边进来，抚上她的脸
-      if (touched > .02) {
-        const hxx = hx2 - 3.5 * u + .5 * u * touched, hyy = hy2 - 6.0 * u + .6 * u * (1 - touched);
-        // 袖口
-        paint(ribbon([[hx2 - 8 * u, hyy + 1.2 * u], [hx2 - 6 * u, hyy + .8 * u], [hxx - .7 * u, hyy + .2 * u]], 1.5 * u, 1.3 * u),
-              { wash: '#B98A5E', tex: .35, ink: PAL.ink, sw: 1.4 });
-        paint(ellPts(hxx, hyy, .72 * u, .62 * u, 14), { wash: '#E8B79A', fill: '#C08E74', fillOp: 70, tex: .3, ink: PAL.ink, sw: 1.4 });
-        paint(ellPts(hxx - .1 * u, hyy + .3 * u, .5 * u, .2 * u, 10), { fill: '#B9876B', fillOp: 80, ink: null });
+      pen([[hx2 + 3.6 * u, hy2 - 8.6 * u], [hx2 + 4.6 * u, hy2 - 7.2 * u], [hx2 + 4.4 * u, hy2 - 5.2 * u]], 2.4, '#FFE9C0', 'inkfine', .5);
+      // 他的手：从画面左边进来，慢慢落到她的脸颊上。u 变大之后他的身子够不到，
+      // 所以这里只给前臂（袖子 + 手），把身子留在画外 —— 过肩镜头的常规做法。
+      if (lt > 6.6) {
+        const k = ease(clamp(seg(lt, 6.8, 9.4)));
+        const cheekX = hx2 - 3.1 * u, cheekY = hy2 - 5.5 * u;
+        const hxx = lerp(cheekX - 150, cheekX, k), hyy = lerp(cheekY + 96, cheekY, k);
+        paint(ribbon([[hxx - 430, hyy + 258], [hxx - 214, hyy + 122], [hxx - 40, hyy + 18]], 96, 74),
+          { wash: '#B98A5E', fill: '#8A6040', fillOp: 60, tex: .3, ink: PAL.ink, sw: 2 });
+        paint(ellPts(hxx, hyy, .72 * u, .62 * u, 14), { wash: '#E8B79A', fill: '#C08E74', fillOp: 70, tex: .3, ink: PAL.ink, sw: 1.6 });
+        paint(ellPts(hxx - .06 * u, hyy + .28 * u, .46 * u, .18 * u, 10), { fill: '#B9876B', fillOp: 70, ink: null });
       }
     }
 

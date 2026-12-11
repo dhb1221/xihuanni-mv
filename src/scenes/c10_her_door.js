@@ -51,7 +51,7 @@
 
     // ---------- 近景：抬手擦泪 ----------
     if (closeK > .02) {
-      const wipe = clamp(seg(lt, 9.3, 10.0)) * (1 - clamp(seg(lt, 10.9, 11.6)));
+      const wipe = clamp(seg(lt, 8.7, 9.4)) * (1 - clamp(seg(lt, 10.1, 10.8)));
       if (wipe > .02) {
         const wx = hx - 1.9 * u + wipe * .42 * u, wy = SIT - 5.5 * u + .30 * u * wipe;
         paint(ribbon([[hx - 4.0 * u, SIT - 2.9 * u], [hx - 3.4 * u, SIT - 4.3 * u], [wx, wy]], .46 * u, .38 * u),

@@ -71,12 +71,19 @@
       // 站定：先把肩塌下来，再抬手抹脸、抬头
       pose = {
         view: 'side', flip: false,
-        aL: lerp(.18, 2.62, ease(seg(lt, 6.0, 6.45))) * (1 - ease(seg(lt, 6.95, 7.35))) + .18 * ease(seg(lt, 6.95, 7.35)),
         dy: sway - .1 * wipeK, rot: sway * .5 - .03 * wipeK,
       };
     }
-    // 抹脸的轨迹：前臂从额头高度扫过脸，落到下巴；再抬头
-    if (wipeK > 0) pose.aL = lerp(pose.aL, lerp(2.62, 1.72, ease(wipeK)), clamp(wipeK * 3));
+    // 抹脸：手臂从身侧抬到额头（6.05–6.45），顺着脸往下拖（6.45–7.05），再落回身侧（7.05–7.5）
+    if (!walking) {
+      let arm = .18;
+      if (lt > 6.05) {
+        arm = .18 + (2.62 - .18) * ease(seg(lt, 6.05, 6.45));
+        arm = lerp(arm, 1.72, ease(seg(lt, 6.45, 7.05)));
+        arm = lerp(arm, .18, ease(seg(lt, 7.05, 7.5)));
+      }
+      pose.aL = arm;
+    }
     pose.dy = (pose.dy || 0) - lookUp * .18;
     // 情绪：sad（走在雨里）→ 抹完脸抬起来是 neutral → 望向晚灯 hopeful
     const face = emotions(t, [[0, 'sad', { emote: null }], [7.3, 'neutral', { emote: null }], [9.9, 'hopeful', { emote: null }]]);

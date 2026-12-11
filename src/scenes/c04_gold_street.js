@@ -24,14 +24,22 @@
     // ---------- 金色街道 ----------
     if (!plate('street:gold', -140, -140, 2220, 1360, () => streetBody('gold'))) streetBody('gold');
     streetLights(t, 'gold');
+    // 春天：给树补一层明显的花冠（库里的 treeBody 只给了几团很淡的 blob，在金色底上读成枯枝）
+    for (let i = 0; i < 16; i++) {
+      const a = hash(i * 4.7 + 2) * TAU, r = 60 + hash(i * 2.3 + 1) * 118;
+      const x = 585 + Math.cos(a) * r * 1.3, y = 516 + Math.sin(a) * r * .7;
+      const rr = 15 + hash(i * 6.1) * 20;
+      paint(ellPts(x, y, rr * 1.2, rr, 10, 0, hash(i) * 3),
+        { wash: i % 3 ? XC.blossom : XC.leaf, fill: i % 3 ? XC.blossomDk : XC.leafDk, fillOp: 80, tex: .3, ink: null });
+    }
     bench(t, 'gold');
     // 长椅上的粉伞（她的）
     umbrellaClosed(t, 1408, 706, 136, Math.PI + .13, XC.pink);
     // 长椅与他的影子（太阳在右边，影子往左）
     paint([[880, 980], [1440, 980], [1230, 1066], [700, 1072]], { wash: '#9E6E48', washOp: 45, tex: .6, ink: null });
-    goldDust(t, 40);
+    goldDust(t, 26);
     // 花瓣
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < 14; i++) {
       const x = 120 + hash(i * 4.7) * (W - 200) + Math.sin(t * .5 + i) * 26;
       const y = 240 + hash(i * 8.3) * 760 + Math.sin(t * .7 + i * 2) * 18;
       const r = 3 + hash(i * 2.1) * 4;
@@ -47,7 +55,7 @@
       pose: { noLegs: true, view: 'q', flip: true, dy: .03 * Math.sin(t * 1.5) },
       face: {
         lookX: lerp(.85, -.45, notice), lookY: lerp(.05, -.02, notice),
-        mouth: notice > .5 ? 'grin' : 'smile', blush: .25 + .25 * notice,
+        mouth: 'smile', blush: .25 + .25 * notice,
         eyes: notice > .6 ? 'happy' : 'normal',
       },
     });
@@ -56,12 +64,12 @@
     // ---------- 他 ----------
     const himX = walking ? hx : (t < 40.4 ? 760 : 1000);
     let pose;
-    if (walking) pose = Object.assign({}, hx < 760 ? st : st2, { aL: .2, aR: -.1 });
-    else pose = { view: 'q', flip: false, aL: .18, aR: -.08, dy: .05 + .04 * Math.sin(t * 1.4) };
+    if (walking) pose = Object.assign({}, hx < 760 ? st : st2, { view: 'side', flip: false, aL: .16 });
+    else pose = { view: 'side', flip: false, aL: .18, dy: .05 + .04 * Math.sin(t * 1.4) };
     const near = clamp(seg(t, 44.4, 45.6));
     const offer = clamp(seg(t, 46.6, 47.5));
     const takeK = clamp(seg(t, 48.4, 49.3));
-    if (takeK > 0) pose.aL = lerp(pose.aL, 1.9, takeK);
+    if (takeK > 0) pose.aL = lerp(pose.aL, .95, takeK);
     him(himX, 980, 34, t, {
       light: 'gold',
       emo: t < 40.2 ? 'happy' : 'love',
