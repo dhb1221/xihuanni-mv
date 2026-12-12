@@ -153,7 +153,7 @@
         // 伞还在滴
         for (let i = 0; i < 6; i++) {
           const ph = frac(lt * 1.4 + i * .37);
-          dot(SX(herX + 3.6 * U) + (i - 3) * 34, SY(700) + 300 * ph, 2.2, '#C6D4EA', .2);
+          speck(SX(herX + 3.6 * U) + (i - 3) * 34, SY(700) + 300 * ph, 2.2, '#C6D4EA', .2);
         }
       }
     }

@@ -127,7 +127,7 @@
       // 伞尖还在滴水
       if (lt > 14.6) {
         const dk = seg(lt, 14.6, 15.4);
-        if (dk < 1) dot(UMB_X - 96, UMB_Y + 4 + dk * dk * 120, 3.4, '#EAF4FA', .2);
+        if (dk < 1) speck(UMB_X - 96, UMB_Y + 4 + dk * dk * 120, 3.4, '#EAF4FA', .2);
       }
       const earPut = clamp(seg(lt, 11.2, 12.2));
       if (earPut > 0) {

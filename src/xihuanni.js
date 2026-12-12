@@ -526,7 +526,7 @@ function longShadow(x, y, u, blur = 1, col = '#8A5E3E') {
 
 // 小圆点：用一条极短墨线代替 paint（paint 每笔约 250 ms，墨线约 0.4 ms）。
 // 金尘、水珠、亮点、扣子这类小元素一律用它，别用 paint(ellPts(...))。
-function dot(x, y, r, col, rot) {
+function speck(x, y, r, col, rot) {
   const a = rot || 0, L = Math.max(.6, r * .55);
   pen([[x - Math.cos(a) * L, y - Math.sin(a) * L], [x + Math.cos(a) * L, y + Math.sin(a) * L]], Math.max(1, r * 1.9), col, 'ink', 0);
 }

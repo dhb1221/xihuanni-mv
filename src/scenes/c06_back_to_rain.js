@@ -102,7 +102,7 @@
       }
       // 下巴上挂着的一滴
       const dk = frac(t * .8);
-      if (dk < .8) dot(SX(st.x + 2.1 * U), SY(980 - 3.4 * U) + dk * 40, 4.2, '#CFE4F6');
+      if (dk < .8) speck(SX(st.x + 2.1 * U), SY(980 - 3.4 * U) + dk * 40, 4.2, '#CFE4F6');
     }
 
     // 后半个镜头灯下的雨丝开始变金
@@ -113,7 +113,7 @@
       for (let i = 0; i < 10; i++) {
         const x = 1060 + hash(i * 3.3) * 520 + Math.sin(t * .6 + i) * 22;
         const y = 620 + ((t * 90 + hash(i * 5.1) * 460) % 400);
-        dot(x, y, 2.4 + hash(i) * 3.4, gold > .55 ? '#FFD39A' : '#E8C08C', i * .9 + t);
+        speck(x, y, 2.4 + hash(i) * 3.4, gold > .55 ? '#FFD39A' : '#E8C08C', i * .9 + t);
       }
     }
   }]]);

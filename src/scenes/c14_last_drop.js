@@ -107,13 +107,13 @@
     // 伞面上还挂着的水珠（雨刚停，全片最后一处水）
     for (let i = 0; i < 6; i++) {
       const a = -1.30 + i * .19;
-      dot(UMB_X + Math.cos(a) * 54, 832 - Math.sin(a) * 30, 2.6 + hash(i) * .7, '#EAF4FA', .3);
+      speck(UMB_X + Math.cos(a) * 54, 832 - Math.sin(a) * 30, 2.6 + hash(i) * .7, '#EAF4FA', .3);
     }
 
     // ---------------- 屋檐一滴一滴积起来 ----------------
     if (lt < DROP_T - .12) {
       const b = frac(t * .55);
-      dot(EAVE_X, EAVE_Y + b * b * 44, 2.2 + b * 2.6, '#EAF6FD', .2);
+      speck(EAVE_X, EAVE_Y + b * b * 44, 2.2 + b * 2.6, '#EAF6FD', .2);
     }
 
     // ---------------- 那一滴：从屋檐掉下来 ----------------
@@ -127,7 +127,7 @@
       paint(dropShape(EAVE_X, dy, 8.4),
             { wash: '#EAF6FF', washOp: 236, fill: '#FFFFFF', fillOp: 110,
               tex: .12, ink: '#8FA6B4', sw: .9, br: 'inkfine', curv: .6 });
-      dot(EAVE_X - 2.4, dy - 1.2, 2.2, '#FFFFFF', .4);
+      speck(EAVE_X - 2.4, dy - 1.2, 2.2, '#FFFFFF', .4);
     }
 
     // ---------------- 落进水洼 ----------------
@@ -139,7 +139,7 @@
         for (let i = 0; i < 7; i++) {
           const a = -1.9 + i * .30;
           const r = 16 + sd * (44 + hash(i * 3.7) * 40);
-          dot(PU_X + 46 + Math.cos(a) * r,
+          speck(PU_X + 46 + Math.cos(a) * r,
               PU_Y - 6 + Math.sin(a) * r * .72 - sd * 26,
               3.0 - sd * 1.3, '#F4FBFF', .2);
         }

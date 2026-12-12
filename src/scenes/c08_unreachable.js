@@ -35,7 +35,7 @@
     for (let i = 0; i < 12; i++) {
       const x = 260 + hash(i * 4.3) * 1500 + Math.sin(t * .5 + i) * 26;
       const y = 240 + ((t * 60 + hash(i * 7.7) * 820) % 780);
-      dot(x, y, 4.4, i % 3 ? '#F1AEB4' : '#F7D6C6', .7 + Math.sin(t + i) * .3);
+      speck(x, y, 4.4, i % 3 ? '#F1AEB4' : '#F7D6C6', .7 + Math.sin(t + i) * .3);
     }
 
     // ---------- A/B：他走近，她站在长椅边挥手 ----------
@@ -117,7 +117,7 @@
         if (ph <= 0) continue;
         const bx = HERX + (hash(i * 3.1) - .5) * 150 * (1 - ph * .55);
         const by = 880 + (hash(i * 5.7) - .5) * 210 - ph * (300 + hash(i) * 250);
-        dot(bx, by, 3.4 + hash(i * 2.9) * 5.5, i % 3 ? '#F7D6A0' : '#EFC1B4', ph * 2 + i);
+        speck(bx, by, 3.4 + hash(i * 2.9) * 5.5, i % 3 ? '#F7D6A0' : '#EFC1B4', ph * 2 + i);
       }
       // 他那只手也慢慢没了
       if (brkH > .03) {
@@ -131,7 +131,7 @@
         for (let i = 0; i < 9; i++) {
           const ph = clamp((brkH - hash(i * 8.1) * .4) / .6);
           if (ph <= 0) continue;
-          dot(hx + (hash(i * 4.7) - .5) * 90 * (1 - ph * .5), 838 - ph * (220 + hash(i) * 200),
+          speck(hx + (hash(i * 4.7) - .5) * 90 * (1 - ph * .5), 838 - ph * (220 + hash(i) * 200),
               3 + hash(i * 1.9) * 4.5, '#F7D6A0', i * .8 + ph);
         }
       }
@@ -153,7 +153,7 @@
       hangLegs(1210, hy - 2.1 * u, u, t, { col: '#2A3446', dk: '#1E2838', swing: .05 });
       // 耳机线：从耳朵垂下来，落到空着的那半边木板上
       pen([[1210 + 1.3 * u, hy - 6.9 * u], [1210 + 2.4 * u, hy - 5.4 * u], [1286, 902], [1338, 920], [1352, 904]], 1.5, '#EFE4D0', 'inkfine', .55);
-      dot(1354, 908, 7.5, '#5A5460');
+      speck(1354, 908, 7.5, '#5A5460');
       // 空着的那半边：雨水积在木板上的反光（和 c06 里她坐过的那块是同一块）
       paint(ellPts(1322, 879, 62, 8, 14), { wash: '#C9B48C', washOp: 40 + 30 * fade, tex: .6, ink: null });
     }

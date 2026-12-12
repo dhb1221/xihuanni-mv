@@ -45,7 +45,7 @@
     if (lt > 10.2) {
       for (let i = 0; i < 2; i++) {
         const ph = frac(t * .42 + i * .5);
-        if (ph < .55) dot(806 + i * 8, 636 + ph * ph * 380, 2.6, '#DCEBF6', .25);
+        if (ph < .55) speck(806 + i * 8, 636 + ph * ph * 380, 2.6, '#DCEBF6', .25);
       }
     }
 
@@ -73,7 +73,7 @@
       for (let i = 0; i < 5; i++) {
         const ph = (t * .6 + hash(i * 4.4)) % 1;
         if (ph > .8) continue;
-        dot(BX + 20 - 58 + hash(i * 7.2) * 116, 938 - 6.6 * 30 + ph * 56, 2.4, '#DFEEF8', .35);
+        speck(BX + 20 - 58 + hash(i * 7.2) * 116, 938 - 6.6 * 30 + ph * 56, 2.4, '#DFEEF8', .35);
       }
     }
 
