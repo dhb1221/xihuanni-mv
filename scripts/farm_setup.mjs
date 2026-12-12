@@ -118,18 +118,24 @@ async function mirrorTree(full, tree) {
   return { commit: sha, tree: tree.sha };
 }
 
-async function dispatchProbe(full, n) {
-  let ok = 0;
-  for (let i = 0; i < n; i++) {
-    const r = await api(`/repos/${full}/actions/workflows/${CHROME_WORKFLOW}/dispatches`, {
-      method: 'POST',
-      body: { ref: 'main', inputs: { times: '6', res: '1', chunk: '1', noplate: '1', pagetimeout: '600000', timeout: '600000' } },
-    });
-    if (r.status === 204) ok++;
-    else log(`  ! dispatch ${full} #${i + 1} -> HTTP ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
+async function probeWorkflow(full) {
+  // 优先用 probe.yml（matrix 20 + input n，跑 sleep 100，最便宜）；没有才退回 preview 1 帧
+  for (const wf of [String(args['probe-workflow'] || 'probe.yml'), 'preview.yml']) {
+    const r = await api(`/repos/${full}/contents/.github/workflows/${wf}?ref=main`);
+    if (r.status === 200) return wf;
   }
-  log(`  ${full}: dispatched ${ok}/${n}`);
-  return ok;
+  return 'preview.yml';
+}
+
+async function dispatchProbe(full, n) {
+  const wf = await probeWorkflow(full);
+  const body = wf === 'preview.yml'
+    ? { ref: 'main', inputs: { times: '6,9.45', res: '1', chunk: '2', noplate: '1', pagetimeout: '600000', timeout: '600000' } }
+    : { ref: 'main', inputs: { n: String(n) } };
+  const r = await api(`/repos/${full}/actions/workflows/${wf}/dispatches`, { method: 'POST', body });
+  if (r.status === 204) { log(`  ${full}: dispatched ${wf} (n=${n})`); return n; }
+  log(`  ! dispatch ${full} ${wf} -> HTTP ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
+  return 0;
 }
 
 async function sampleConcurrency(mirrors, ms) {

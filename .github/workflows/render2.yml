@@ -1,0 +1,82 @@
+name: render2
+# Two-repo split renderer: pass an explicit shard matrix (no planner), render it,
+# then encode this repo's contiguous frame segment to a silent MP4.
+on:
+  workflow_dispatch:
+    inputs:
+      ranges:
+        description: 'matrix JSON: {"include":[{"from":0,"to":141,"frames":141,"label":"A01"}]}'
+        required: true
+      noplate:
+        default: "1"
+      f0:
+        description: 'first frame of this segment'
+        required: true
+      f1:
+        description: 'last frame + 1 of this segment'
+        required: true
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJSON(inputs.ranges) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - name: Install deps + Chrome
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/puppeteer"
+          echo "CHROME_PATH=$(find "$HOME/.cache/puppeteer" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+      - name: Render ${{ matrix.label }} (${{ matrix.from }}-${{ matrix.to }})
+        env:
+          GL_MODE: swiftshader
+          RES: "1"
+          NOPLATE: ${{ inputs.noplate }}
+          GUARD: "0"
+          CHUNK: "240"
+          SEG: ${{ matrix.frames }}
+        run: bash scripts/render_all.sh --from-frame=${{ matrix.from }} --to-frame=${{ matrix.to }} --no-encode 2>&1 | tee /tmp/render.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.from }}-${{ matrix.to }}
+          path: out/frames/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+  segment:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: out/frames
+          merge-multiple: true
+      - name: Check segment frames
+        run: |
+          F0=${{ inputs.f0 }}; F1=${{ inputs.f1 }}; n=$((F1-F0))
+          have=$(ls out/frames/f*.jpg | wc -l)
+          echo "frames $have / $n"
+          [ "$have" -ge "$n" ] || { echo "::error::segment incomplete"; exit 1; }
+      - name: Encode segment
+        run: |
+          F0=${{ inputs.f0 }}; F1=${{ inputs.f1 }}; n=$((F1-F0))
+          ffmpeg -y -hide_banner -loglevel warning -framerate 24 -start_number $F0 \
+            -i 'out/frames/f%05d.jpg' -frames:v $n \
+            -c:v libx264 -preset medium -crf 21 -pix_fmt yuv420p -movflags +faststart \
+            out/segment-$F0.mp4
+          ls -lh out/segment-$F0.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: segment-${{ inputs.f0 }}
+          path: out/segment-${{ inputs.f0 }}.mp4
+          retention-days: 7
